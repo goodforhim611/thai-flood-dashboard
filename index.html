@@ -4,37 +4,51 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>เช็กจุดเสี่ยงน้ำท่วมย้อนหลัง & แนวทางรับมือ</title>
+  <meta name="description" content="แผนที่สถิติน้ำท่วมย้อนหลังรายจังหวัดและรายตำบลทั่วไทย ถนนท่วมซ้ำซาก กทม. สถานีรถไฟฟ้าเสี่ยงน้ำท่วม ศูนย์อพยพ ปภ. และเบอร์ฉุกเฉิน">
+  <meta name="theme-color" content="#172554">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="เช็กจุดเสี่ยงน้ำท่วมย้อนหลัง & แนวทางรับมือ">
+  <meta property="og:description" content="ดูสถิติน้ำท่วมจริงรายจังหวัด/ตำบล ถนนท่วมซ้ำซาก กทม. และศูนย์อพยพ ปภ. ใกล้บ้านคุณ">
+  <meta property="og:url" content="https://goodforhim611.github.io/thai-flood-dashboard/">
+  <meta property="og:locale" content="th_TH">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    #map { height: 64vh; min-height: 460px; z-index: 1; }
+    #map { height: 64vh; min-height: 460px; z-index: 1; background: #e2e8f0; }
     .leaflet-tooltip {
       font-family: sans-serif;
       border-radius: 10px;
       border: none;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
       padding: 10px 14px;
+      max-width: 300px;
+      white-space: normal;
     }
+    #toast { transition: opacity .25s, transform .25s; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans">
 
   <!-- แถบหัวข้อด้านบน -->
   <header class="bg-blue-950 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 py-3 md:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-3">
       <div>
-        <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+        <h1 class="text-lg md:text-2xl font-bold flex items-center gap-2">
           🌊 เช็กพื้นที่เสี่ยงน้ำท่วมย้อนหลัง
         </h1>
-        <p class="text-blue-200 text-xs md:text-sm">
-          ข้อมูลสถิติน้ำท่วมจริงรายจังหวัด รายเขต/ตำบล ถนนท่วมซ้ำซาก กทม. และศูนย์อพยพ ปภ. ทั่วประเทศ
+        <p class="text-blue-200 text-xs md:text-sm hidden sm:block">
+          ข้อมูลสถิติน้ำท่วมจริงรายจังหวัด รายเขต/ตำบล ถนนท่วมซ้ำซาก กทม. สถานีรถไฟฟ้า และศูนย์อพยพ ปภ.
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="openGuideModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-lg text-sm shadow transition cursor-pointer">
-          🆘 ท่วมแล้วต้องทำยังไง? / คู่มือรับมือ
+        <button onclick="openTopRoadsModal()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-2 rounded-lg text-xs sm:text-sm shadow transition cursor-pointer">
+          🛣️ ถนนท่วมซ้ำซาก กทม.
+        </button>
+        <button onclick="openGuideModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-2 rounded-lg text-xs sm:text-sm shadow transition cursor-pointer">
+          🆘 ท่วมแล้วต้องทำยังไง?
         </button>
       </div>
     </div>
@@ -42,73 +56,114 @@
 
   <!-- แถบสายด่วนฉุกเฉิน -->
   <div class="bg-red-50 border-b border-red-200">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
-      <span class="font-bold text-red-900">🚨 สายด่วนช่วยเหลือน้ำท่วม 24 ชม. (กดที่เบอร์เพื่อโทร):</span>
-      <div class="flex flex-wrap gap-2">
-        <a href="tel:1784" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1 rounded-full shadow-sm transition">
-          📞 1784 แจ้งเหตุภัยพิบัติ (ปภ.)
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
+      <span class="font-bold text-red-900">🚨 สายด่วน 24 ชม. (กดเพื่อโทร):</span>
+      <div class="flex flex-wrap gap-1.5 md:gap-2">
+        <a href="tel:1784" class="bg-red-600 hover:bg-red-700 text-white font-bold px-2.5 md:px-3 py-1 rounded-full shadow-sm transition">
+          📞 1784 ปภ.
         </a>
-        <a href="tel:1460" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1 rounded-full shadow-sm transition">
-          📞 1460 กรมชลประทาน
+        <a href="tel:1669" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 md:px-3 py-1 rounded-full shadow-sm transition">
+          🚑 1669 เจ็บป่วย
         </a>
-        <a href="tel:1669" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1 rounded-full shadow-sm transition">
-          🚑 1669 เจ็บป่วยฉุกเฉิน
+        <a href="tel:1460" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-2.5 md:px-3 py-1 rounded-full shadow-sm transition">
+          📞 1460 ชลประทาน
         </a>
-        <a href="tel:1555" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-3 py-1 rounded-full shadow-sm transition">
-          📞 1555 สายด่วน กทม.
+        <a href="tel:1555" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-2.5 md:px-3 py-1 rounded-full shadow-sm transition">
+          📞 1555 กทม.
         </a>
       </div>
     </div>
   </div>
 
   <!-- ส่วนเนื้อหา Dashboard และแผนที่ -->
-  <main class="max-w-7xl mx-auto px-4 py-5 space-y-4">
+  <main class="max-w-7xl mx-auto px-4 py-4 space-y-3 md:space-y-4">
 
-    <!-- แถบควบคุม: Filter จังหวัด + คำอธิบายสี -->
-    <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-        <label class="text-sm font-semibold text-slate-700 whitespace-nowrap">📍 เลือกดูรายจังหวัด:</label>
-        <select id="provinceFilter" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none min-w-[280px]">
+    <!-- คำเตือน: ข้อมูลย้อนหลัง ไม่ใช่การเตือนภัยเรียลไทม์ -->
+    <div class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-lg text-xs md:text-sm">
+      ⚠️ เว็บนี้แสดง <b>สถิติน้ำท่วมย้อนหลัง</b> ไม่ใช่การเตือนภัยแบบเรียลไทม์ — ติดตามสถานการณ์ปัจจุบันที่
+      <a href="https://www.disaster.go.th" target="_blank" rel="noopener noreferrer" class="underline font-semibold">ปภ.</a>,
+      <a href="https://www.thaiwater.net" target="_blank" rel="noopener noreferrer" class="underline font-semibold">ThaiWater</a> หรือ
+      <a href="https://www.tmd.go.th" target="_blank" rel="noopener noreferrer" class="underline font-semibold">กรมอุตุนิยมวิทยา</a>
+    </div>
+
+    <!-- แถบควบคุม -->
+    <div class="bg-white p-3 md:p-4 rounded-xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1">
+        <label for="provinceFilter" class="text-sm font-semibold text-slate-700 whitespace-nowrap">📍 เลือกจังหวัด:</label>
+        <select id="provinceFilter" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none flex-1 min-w-[200px] max-w-full sm:flex-none sm:min-w-[250px]">
           <option value="ALL">🇹🇭 ภาพรวมทั้งประเทศไทย (77 จังหวัด)</option>
         </select>
-        <button id="resetBtn" onclick="resetToThailand()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
-          ↩ กลับภาพรวมทั้งประเทศ
+        <button id="locateBtn" onclick="locateMe()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap">
+          🎯 ตำแหน่งของฉัน
+        </button>
+        <button id="resetBtn" onclick="resetToThailand()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap">
+          ↩ ทั้งประเทศ
+        </button>
+        <button id="shareBtn" onclick="shareCurrentView()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer whitespace-nowrap">
+          🔗 แชร์
+        </button>
+        <button id="railToggleBtn" onclick="toggleRailStations()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap">
+          🚆 แสดงสถานีรถไฟฟ้า
         </button>
       </div>
 
-      <!-- คำอธิบายสี Heatmap -->
-      <div class="flex flex-wrap items-center gap-2.5 text-xs bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
-        <span class="font-semibold text-slate-600">ระดับความเสี่ยง:</span>
-        <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-green-500"></i> น้อย</span>
-        <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-yellow-400"></i> ปานกลาง</span>
-        <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-orange-500"></i> บ่อย</span>
-        <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-red-600"></i> บ่อยมาก</span>
-        <span class="flex items-center gap-1 border-l border-slate-300 pl-2"><i class="w-3 h-3 rounded-sm inline-block bg-slate-300 border border-slate-400"></i> ไม่มีข้อมูลน้ำท่วม</span>
+      <!-- คำอธิบายสี -->
+      <div class="text-xs bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="font-semibold text-slate-600">ระดับความเสี่ยง:</span>
+          <!-- คำอธิบายสีระดับจังหวัด (ปภ.) 4 ระดับ -->
+          <span id="legendProvince" class="flex flex-wrap items-center gap-2.5">
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-green-500"></i> น้อย</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-yellow-400"></i> ปานกลาง</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-orange-500"></i> บ่อย</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-red-600"></i> บ่อยมาก</span>
+          </span>
+          <!-- คำอธิบายสีระดับตำบล (ThaiFloodRisk) 3 ระดับ -->
+          <span id="legendSubdistrict" class="hidden flex-wrap items-center gap-2.5">
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-green-500"></i> ต่ำ (0–35)</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-yellow-400"></i> ปานกลาง (36–65)</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block bg-red-600"></i> สูง (66–100)</span>
+          </span>
+          <span class="flex items-center gap-1 border-l border-slate-300 pl-2"><i class="w-3 h-3 rounded-sm inline-block bg-slate-300 border border-slate-400"></i> ไม่มีข้อมูล</span>
+        </div>
+        <details class="mt-1">
+          <summary class="cursor-pointer text-blue-700 font-semibold">ℹ️ สีคิดจากอะไร?</summary>
+          <div class="mt-1.5 space-y-1 text-slate-600 leading-relaxed">
+            <p><b>ระดับจังหวัด:</b> สัดส่วนหมู่บ้านที่ถูกประกาศภัยน้ำท่วมเฉลี่ยต่อปี (ปภ.) — น้อย &lt;20% · ปานกลาง 20–34% · บ่อย 35–49% · บ่อยมาก ≥50%</p>
+            <p><b>ระดับตำบล/แขวง และสถานีรถไฟฟ้า:</b> คะแนนความเสี่ยง 0–100 จาก ThaiFloodRisk.com (ความสูงพื้นที่ 40% · ประวัติน้ำท่วมจากดาวเทียม GISTDA 35% · ระยะห่างคลอง/แม่น้ำ 25%) ใช้เกณฑ์เดียวกับต้นทาง 3 ระดับ — <span class="text-green-700 font-semibold">เขียว ต่ำ 0–35</span> · <span class="text-yellow-700 font-semibold">เหลือง ปานกลาง 36–65</span> · <span class="text-red-700 font-semibold">แดง สูง 66–100</span></p>
+            <p><b>กรุงเทพฯ ภาพรวม:</b> ค่าเฉลี่ยคะแนนของ 154 แขวง</p>
+          </div>
+        </details>
       </div>
     </div>
 
     <!-- แถบแจ้งสถานะการใช้งาน -->
-    <div id="statusBar" class="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-2.5 rounded-lg text-sm flex items-center justify-between gap-2">
+    <div id="statusBar" class="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-2.5 rounded-lg text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <span id="statusText">⏳ กำลังโหลดแผนที่และสถิติน้ำท่วมจริงจากฐานข้อมูล...</span>
-      <span id="viewBadge" class="text-xs font-bold bg-blue-900 text-white px-2.5 py-1 rounded-full whitespace-nowrap">ระดับประเทศ</span>
+      <span id="viewBadge" class="self-start sm:self-auto text-xs font-bold bg-blue-900 text-white px-2.5 py-1 rounded-full whitespace-nowrap">ระดับประเทศ</span>
     </div>
 
     <!-- กล่องแผนที่หลัก -->
     <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-slate-200 relative">
       <div id="map"></div>
+      <div id="mapScrollHint" class="hidden absolute inset-0 z-[500] pointer-events-none items-center justify-center bg-slate-900/45 text-white text-sm md:text-base font-semibold text-center px-6">
+        กด Ctrl (หรือ ⌘) ค้างไว้แล้วเลื่อนเมาส์ เพื่อซูมแผนที่
+      </div>
     </div>
 
-    <!-- หมายเหตุด้านล่าง Dashboard -->
+    <!-- หมายเหตุด้านล่าง -->
     <footer class="bg-white border border-slate-200 rounded-xl p-4 text-xs md:text-sm text-slate-600 space-y-1.5 shadow-sm">
-      <p class="font-bold text-slate-800 flex items-center gap-1.5">
-        ℹ️ หมายเหตุเกี่ยวกับข้อมูลบนแผนที่
+      <p class="font-bold text-slate-800 flex items-center gap-1.5">ℹ️ หมายเหตุเกี่ยวกับข้อมูลบนแผนที่</p>
+      <p>
+        • <span class="inline-flex items-center gap-1 font-semibold text-slate-800"><i class="w-3 h-3 rounded-sm inline-block bg-slate-300 border border-slate-400"></i> ตำบลสีเทา คือ ไม่มีข้อมูลคะแนนความเสี่ยงระดับตำบล</span> (ปัจจุบันมีข้อมูลระดับแขวง/ตำบลใน <b>12 จังหวัด</b> รวม 394 พื้นที่ ที่มีเครื่องหมาย ⭐ ในช่องเลือกจังหวัด)
       </p>
       <p>
-        • <span class="inline-flex items-center gap-1 font-semibold text-slate-800"><i class="w-3 h-3 rounded-sm inline-block bg-slate-300 border border-slate-400"></i> ตำบลสีเทา คือ ไม่มีข้อมูลน้ำท่วม</span> ในชุดข้อมูลคะแนนความเสี่ยงระดับตำบล (ปัจจุบันมีข้อมูลคะแนนระดับแขวง/ตำบลครบใน <b>12 จังหวัดหลัก</b> รวม 394 พื้นที่ ที่มีเครื่องหมาย ⭐ ในช่องเลือกจังหวัด)
+        • คลิกที่ตำบลใดก็ได้เพื่อดู <b>สถิติน้ำท่วมระดับจังหวัด (ปภ. ปี 2019–2025)</b> และ <b>ศูนย์อพยพของ ปภ. (8,149 แห่งทั่วไทย ยกเว้น กทม.)</b> พร้อมปุ่มนำทาง
       </p>
       <p>
-        • สำหรับตำบลสีเทาในต่างจังหวัด สามารถ <b>คลิกที่พื้นที่นั้น</b> เพื่อดู <b>สถิติน้ำท่วมจริงระดับจังหวัด (ปี 2019–2025)</b> และค้นหา <b>ศูนย์อพยพจริงของ ปภ. (8,149 แห่งทั่วไทย)</b> พร้อมพิกัดนำทางได้ทุกจังหวัด
+        • ข้อมูลถนนน้ำท่วมขังของ กทม. มาจากสำนักการระบายน้ำ ช่วงปี 2021–2026
       </p>
+      <p id="dataUpdatedLine" class="hidden">• ใช้ข้อมูลชุดล่าสุดของ <a href="https://thaifloodrisk.com" target="_blank" rel="noopener noreferrer" class="underline font-semibold">ThaiFloodRisk.com</a> (คำนวณคะแนนเมื่อ <b id="dataUpdatedText"></b>)</p>
       <p class="text-[11px] text-slate-400 pt-1">
         แหล่งข้อมูลเปิด (Open Data): ThaiFloodRisk.com, กรมป้องกันและบรรเทาสาธารณภัย (ปภ.), สำนักการระบายน้ำ กทม., GISTDA (CC BY 4.0)
       </p>
@@ -116,36 +171,36 @@
 
   </main>
 
-  <!-- POPUP 1: รายละเอียดพื้นที่จริง -->
-  <div id="detailModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="bg-blue-950 text-white px-6 py-4 flex items-start justify-between">
-        <div>
+  <!-- Toast แจ้งเตือนสั้น ๆ -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-sm px-4 py-2 rounded-lg shadow-lg opacity-0 pointer-events-none"></div>
+
+  <!-- POPUP 1: รายละเอียดพื้นที่ -->
+  <div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-2 sm:p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-blue-950 text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3">
+        <div class="min-w-0">
           <span id="modalCategory" class="text-xs uppercase tracking-wider text-blue-300">ข้อมูลสถิติน้ำท่วมจริง</span>
-          <h2 id="modalTitle" class="text-xl font-bold mt-0.5">...</h2>
+          <h2 id="modalTitle" class="text-lg sm:text-xl font-bold mt-0.5">...</h2>
           <p id="modalSubtitle" class="text-xs text-blue-200 mt-1"></p>
         </div>
-        <button onclick="closeModal('detailModal')" class="text-white/80 hover:text-white text-3xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closeModal('detailModal')" aria-label="ปิด" class="text-white/80 hover:text-white text-3xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <div class="border-b border-slate-200 px-6 pt-3 flex gap-4 bg-slate-50">
-        <button id="tabStatsBtn" onclick="switchModalTab('stats')" class="pb-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-700 cursor-pointer">
+      <div class="border-b border-slate-200 px-4 sm:px-6 pt-3 flex gap-4 bg-slate-50 overflow-x-auto">
+        <button id="tabStatsBtn" onclick="switchModalTab('stats')" class="pb-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-700 cursor-pointer whitespace-nowrap">
           📊 สถิติน้ำท่วมจริงย้อนหลัง
         </button>
-        <button id="tabShelterBtn" onclick="switchModalTab('shelter')" class="pb-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">
-          ⛺ ศูนย์อพยพ ปภ. & แนวทางปฏิบัติ
+        <button id="tabShelterBtn" onclick="switchModalTab('shelter')" class="pb-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer whitespace-nowrap">
+          ⛺ ศูนย์อพยพ & แนวทางปฏิบัติ
         </button>
       </div>
 
-      <!-- Tab 1: สถิติจริง -->
-      <div id="tabStatsContent" class="p-6 overflow-y-auto flex-1 space-y-4">
-        <!-- การ์ดข้อมูลจริงระดับตำบล (จาก subdistrict_flood_risk) -->
+      <!-- Tab 1 -->
+      <div id="tabStatsContent" class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
         <div id="subdistrictRealCard" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm space-y-2"></div>
-
-        <!-- การ์ดสรุปปี 2025 และภาพรวมจังหวัด (สำหรับต่างจังหวัด) -->
+        <div id="bkkDistrictSummaryCard" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 text-sm space-y-2"></div>
         <div id="provinceSummaryCards" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm"></div>
 
-        <!-- ช่องค้นหา (แสดงเฉพาะโหมด กทม. เพื่อค้นหาชื่อถนน/ซอย) -->
         <div id="statsSearchBar" class="flex flex-col sm:flex-row gap-3 justify-between">
           <input type="text" id="statsSearchInput" placeholder="🔍 ค้นหาชื่อถนน ซอย จุดเกิดเหตุ หรือปี (เช่น 2024)..."
             class="border border-slate-300 rounded-lg px-3.5 py-2 text-sm w-full sm:w-96 focus:ring-2 focus:ring-blue-500 focus:outline-none">
@@ -161,19 +216,19 @@
         <p id="statsDataNote" class="text-xs text-slate-500"></p>
       </div>
 
-      <!-- Tab 2: ศูนย์อพยพจริง & แนวทางปฏิบัติ -->
-      <div id="tabShelterContent" class="p-6 overflow-y-auto flex-1 hidden space-y-4">
+      <!-- Tab 2 -->
+      <div id="tabShelterContent" class="p-4 sm:p-6 overflow-y-auto flex-1 hidden space-y-4">
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-950 space-y-1">
           <p class="font-bold">📌 หากเริ่มมีน้ำท่วมขังในพื้นที่นี้ ควรทำอย่างไร?</p>
           <ul class="list-disc pl-5 space-y-1 text-xs md:text-sm">
             <li>ตัดสะพานไฟชั้นล่างทันที และย้ายปลั๊กไฟ/เครื่องใช้ไฟฟ้าขึ้นที่สูง</li>
             <li>หลีกเลี่ยงการขับรถเก๋งเล็กผ่านจุดที่น้ำลึกเกิน 30 ซม. (ระดับขอบประตูรถ)</li>
-            <li>หากระดับน้ำสูงหรือต้องการความช่วยเหลือ โทร <b>1784</b> (ปภ.) หรือ <b>1555</b> (กทม.)</li>
+            <li>หากระดับน้ำสูงหรือต้องการความช่วยเหลือ โทร <a href="tel:1784" class="font-bold underline">1784</a> (ปภ.) หรือ <a href="tel:1555" class="font-bold underline">1555</a> (กทม.)</li>
           </ul>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
-          <h3 class="font-bold text-slate-800 text-sm">⛺ รายชื่อศูนย์อพยพจริง (ข้อมูล ปภ.)</h3>
+          <h3 class="font-bold text-slate-800 text-sm">⛺ รายชื่อศูนย์อพยพ (ข้อมูล ปภ.)</h3>
           <input type="text" id="shelterSearchInput" placeholder="🔍 ค้นหาชื่อศูนย์อพยพ อำเภอ หรือตำบล..."
             class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm w-full sm:w-72 focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
@@ -184,12 +239,44 @@
     </div>
   </div>
 
-  <!-- POPUP 2: คู่มือรับมือน้ำท่วม -->
-  <div id="guideModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h2 class="text-lg font-bold text-blue-950">🆘 คู่มือประชาชน: เตรียมพร้อม & เบอร์ฉุกเฉินน้ำท่วม</h2>
-        <button onclick="closeModal('guideModal')" class="text-slate-400 hover:text-slate-700 text-3xl leading-none cursor-pointer">&times;</button>
+  <!-- POPUP 2: ถนนน้ำท่วมซ้ำซาก กทม. -->
+  <div id="topRoadsModal" role="dialog" aria-modal="true" aria-labelledby="topRoadsTitle" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-2 sm:p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] sm:max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-blue-950 text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-sky-300">สถิติสำนักการระบายน้ำ กทม. (ปี 2021–2026)</span>
+          <h2 id="topRoadsTitle" class="text-lg sm:text-xl font-bold mt-0.5">🛣️ อันดับถนนที่เกิดน้ำท่วมขังบ่อยที่สุดใน กทม.</h2>
+          <p class="text-xs text-blue-200 mt-1">เรียงตามจำนวนครั้งที่เกิดเหตุการณ์น้ำท่วมขัง พร้อมจุด Hotspot ที่ท่วมซ้ำมากที่สุด</p>
+        </div>
+        <button onclick="closeModal('topRoadsModal')" aria-label="ปิด" class="text-white/80 hover:text-white text-3xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-3">
+        <input type="text" id="roadRankSearchInput" placeholder="🔍 ค้นหาชื่อถนน หรือจุด Hotspot..."
+          class="border border-slate-300 rounded-lg px-3.5 py-2 text-sm w-full sm:w-80 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        <div class="border border-slate-200 rounded-xl overflow-x-auto">
+          <table class="min-w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-700 font-semibold">
+              <tr>
+                <th class="px-4 py-3 whitespace-nowrap">อันดับ</th>
+                <th class="px-4 py-3">ชื่อถนน</th>
+                <th class="px-4 py-3 whitespace-nowrap">จำนวนครั้งที่ท่วม</th>
+                <th class="px-4 py-3 whitespace-nowrap">ความลึกสูงสุด</th>
+                <th class="px-4 py-3">จุด Hotspot ที่ท่วมบ่อยสุด</th>
+              </tr>
+            </thead>
+            <tbody id="topRoadsTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP 3: คู่มือรับมือน้ำท่วม -->
+  <div id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-2 sm:p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3 gap-3">
+        <h2 id="guideTitle" class="text-base sm:text-lg font-bold text-blue-950">🆘 คู่มือประชาชน: เตรียมพร้อม & เบอร์ฉุกเฉินน้ำท่วม</h2>
+        <button onclick="closeModal('guideModal')" aria-label="ปิด" class="text-slate-400 hover:text-slate-700 text-3xl leading-none cursor-pointer">&times;</button>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
         <a href="tel:1784" class="block bg-red-50 hover:bg-red-100 border border-red-200 p-3 rounded-xl transition">
@@ -211,44 +298,115 @@
       </div>
       <div class="space-y-2 text-sm text-slate-700">
         <p class="font-bold text-slate-900">1. ก่อนน้ำมา (เมื่อพื้นที่อยู่โซนสีส้ม/แดง)</p>
-        <p class="text-xs bg-slate-50 p-2.5 rounded-lg">ยกของขึ้นที่สูง นำรถยนต์ไปจอดในที่สูง เตรียมกระสอบทรายอุดท่อระบายน้ำชั้นล่าง และสำรองน้ำดื่ม/อาหารแห้งอย่างน้อย 3-5 วัน</p>
+        <ul class="text-xs bg-slate-50 p-2.5 rounded-lg list-disc pl-6 space-y-1">
+          <li>ยกของมีค่าและเอกสารสำคัญขึ้นที่สูง ใส่ถุงกันน้ำ</li>
+          <li>นำรถยนต์ไปจอดในที่สูง เช่น อาคารจอดรถ</li>
+          <li>เตรียมกระสอบทรายอุดท่อระบายน้ำและประตูชั้นล่าง</li>
+          <li>สำรองน้ำดื่มและอาหารแห้งอย่างน้อย 3–5 วัน ชาร์จโทรศัพท์และพาวเวอร์แบงก์ให้เต็ม</li>
+          <li>ตรวจดูเส้นทางไปศูนย์อพยพที่ใกล้ที่สุด (กด 🎯 ตำแหน่งของฉัน แล้วคลิกพื้นที่ของคุณ)</li>
+        </ul>
         <p class="font-bold text-slate-900">2. ระหว่างน้ำท่วม</p>
-        <p class="text-xs bg-slate-50 p-2.5 rounded-lg">ห้ามเดินลุยน้ำใกล้เสาไฟฟ้าหรือตู้ไฟ เด็กเล็กห้ามเล่นน้ำเด็ดขาด ติดตามประกาศอพยพจากผู้นำชุมชนอย่างใกล้ชิด</p>
+        <ul class="text-xs bg-slate-50 p-2.5 rounded-lg list-disc pl-6 space-y-1">
+          <li>ห้ามเดินลุยน้ำใกล้เสาไฟฟ้าหรือตู้ไฟ ระวังสัตว์มีพิษที่หนีน้ำ</li>
+          <li>น้ำไหลลึกแค่ 15 ซม. ก็ทำให้คนล้มได้ และ 60 ซม. พัดรถยนต์ได้ — อย่าขับรถฝ่าน้ำไหลแรง</li>
+          <li>เด็กเล็กห้ามเล่นน้ำเด็ดขาด ดูแลผู้สูงอายุและผู้ป่วยติดเตียงก่อน</li>
+          <li>ติดตามประกาศอพยพจากผู้นำชุมชนและ ปภ. อย่างใกล้ชิด</li>
+        </ul>
+        <p class="font-bold text-slate-900">3. หลังน้ำลด</p>
+        <ul class="text-xs bg-slate-50 p-2.5 rounded-lg list-disc pl-6 space-y-1">
+          <li>ให้ช่างไฟฟ้าตรวจระบบไฟก่อนเปิดสะพานไฟ ห้ามใช้เครื่องใช้ไฟฟ้าที่เปียกน้ำ</li>
+          <li>ใส่รองเท้าบูทและถุงมือขณะทำความสะอาด ป้องกันโรคฉี่หนูและบาดแผลติดเชื้อ</li>
+          <li>หากมีไข้สูง ปวดน่องหลังลุยน้ำ ให้รีบพบแพทย์ (โทร 1669 กรณีฉุกเฉิน)</li>
+          <li>ทิ้งอาหารที่แช่น้ำ ต้มน้ำให้เดือดก่อนดื่มหากไม่แน่ใจความสะอาด</li>
+          <li>ถ่ายรูปความเสียหายไว้เพื่อยื่นขอรับความช่วยเหลือ/เคลมประกัน</li>
+        </ul>
+        <p class="font-bold text-slate-900">🎒 ของที่ควรมีในกระเป๋าฉุกเฉิน</p>
+        <p class="text-xs bg-slate-50 p-2.5 rounded-lg">น้ำดื่ม · อาหารแห้ง · ยาประจำตัว · ไฟฉาย · วิทยุใช้ถ่าน · พาวเวอร์แบงก์ · นกหวีด · สำเนาเอกสารสำคัญในถุงซิป · เงินสด · เสื้อผ้า · ถุงขยะดำ (ใช้ทำเสื้อกันฝน/ถุงกันน้ำ)</p>
       </div>
     </div>
   </div>
 
-  <!-- สคริปต์ส่วนที่ 1: ปุ่มเปิด-ปิด Popup -->
+  <!-- สคริปต์ส่วนที่ 1: Popup และเครื่องมือทั่วไป -->
   <script>
-    function openGuideModal() {
-      const m = document.getElementById('guideModal');
+    const MODAL_IDS = ['detailModal', 'topRoadsModal', 'guideModal'];
+
+    function isModalOpen(id) {
+      return !document.getElementById(id).classList.contains('hidden');
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
       m.classList.remove('hidden');
       m.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
     }
 
     function closeModal(id) {
       const m = document.getElementById(id);
       m.classList.add('hidden');
       m.classList.remove('flex');
+      if (!MODAL_IDS.some(isModalOpen)) document.body.classList.remove('overflow-hidden');
     }
+
+    function openGuideModal() { openModal('guideModal'); }
+
+    // ปิด Popup ด้วยปุ่ม Esc หรือคลิกพื้นที่มืดด้านนอก
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const openId = [...MODAL_IDS].reverse().find(isModalOpen);
+      if (openId) closeModal(openId);
+    });
+    MODAL_IDS.forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
 
     function switchModalTab(tab) {
       const isStats = tab === 'stats';
+      const active = 'pb-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-700 cursor-pointer whitespace-nowrap';
+      const inactive = 'pb-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer whitespace-nowrap';
       document.getElementById('tabStatsContent').classList.toggle('hidden', !isStats);
       document.getElementById('tabShelterContent').classList.toggle('hidden', isStats);
-      document.getElementById('tabStatsBtn').className = isStats
-        ? 'pb-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-700 cursor-pointer'
-        : 'pb-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 cursor-pointer';
-      document.getElementById('tabShelterBtn').className = !isStats
-        ? 'pb-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-700 cursor-pointer'
-        : 'pb-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 cursor-pointer';
+      document.getElementById('tabStatsBtn').className = isStats ? active : inactive;
+      document.getElementById('tabShelterBtn').className = !isStats ? active : inactive;
     }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2500);
+    }
+
+    // ป้องกันข้อความจากฐานข้อมูล/ไฟล์ภายนอกถูกตีความเป็น HTML
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    // แปลงเป็นตัวเลข: ค่าว่าง/null คืน null (ไม่ใช่ 0) เพื่อไม่ให้พื้นที่ไม่มีข้อมูลกลายเป็น "เสี่ยงต่ำ"
+    function toNum(v) {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return isNaN(n) ? null : n;
+    }
+
+    const IS_TOUCH = window.matchMedia('(hover: none)').matches;
+    const TAP_WORD = IS_TOUCH ? 'แตะ' : 'คลิก';
   </script>
 
-  <!-- สคริปต์ส่วนที่ 2: เชื่อมต่อ 4 ตารางจริงจาก Supabase -->
+  <!-- สคริปต์ส่วนที่ 2: Supabase และแผนที่ -->
   <script>
     const SUPABASE_URL = 'https://ckrcrgshasscfjjdzzoh.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_UEMaKGPJnm-90xpGZeySrA_uvxyMCsn';
+
+    // วันที่ ThaiFloodRisk.com คำนวณคะแนนชุดล่าสุด (ดูได้ที่หน้าแรกของเว็บเขา "Zone scores computed")
+    // แก้เฉพาะเมื่อ ThaiFloodRisk ออกข้อมูลชุดใหม่ และนำเข้า Supabase แล้ว (เว้นว่าง = ไม่แสดง)
+    const DATA_LAST_UPDATED = '19 ต.ค. 2569';
+
+    const THAILAND_BOUNDS = L.latLngBounds([4.5, 96.0], [21.5, 106.5]);
 
     const PROVINCE_GEO_SOURCES = [
       'https://raw.githubusercontent.com/chingchai/OpenGISData-Thailand/master/provinces.geojson',
@@ -259,7 +417,6 @@
       'https://raw.githubusercontent.com/chingchai/OpenGISData-Thailand/master/districts.geojson'
     ];
 
-    // แปลงชื่อจังหวัดอังกฤษ (ใน subdistrict_flood_risk) เป็นภาษาไทย
     const SUB_PROVINCE_EN_TO_TH = {
       'Bangkok': 'กรุงเทพมหานคร',
       'Nonthaburi': 'นนทบุรี',
@@ -277,15 +434,26 @@
 
     let db = null;
     let map, currentLayer;
+    let railLayer = null;
+    let showRailStations = false;
+    let userMarker = null;
+    let userLocation = null; // { lat, lng, provName }
+    let userSubdistrictLayer = null; // เก็บเลเยอร์ตำบลของผู้ใช้เพื่อให้กรอบสีน้ำเงินไม่หายตอนเมาส์ออก
+    let zoomRequestId = 0;
 
-    // เก็บข้อมูลจริงจาก 4 ตารางใน Supabase
-    let provinceStatsMap = {};      // flood_risk_zones (76 จังหวัด)
-    let subByCode = {};             // subdistrict_flood_risk จับคู่ด้วย subdistrict_code (6 หลัก)
-    let subByProvAndName = {};      // subdistrict_flood_risk สำรองจับคู่ด้วย จังหวัด|ชื่อตำบล
-    let provsWithSubData = new Set(); // รายชื่อ 12 จังหวัดที่มีข้อมูลระดับตำบล
-    let bkkAvgScore = null;         // คะแนนเฉลี่ยจริงของ กทม. จาก 154 แขวง
-    let bkkEpisodesCache = null;    // bkk_street_flooding (1,832 แถว)
+    let provinceStatsMap = {};
+    let subByCode = {};
+    let subByProvAndName = {};
+    let provsWithSubData = new Set();
+    let bkkAvgScore = null;
+    let bkkEpisodesCache = null;
     let bkkCountByDistrict = {};
+    let bkkLatestDate = '';
+
+    let bkkDistrictSummaryMap = {};
+    let bkkFlood2011BySubCode = {};
+    let bkkTopRoadsCache = null;
+    let bkkRailStationsCache = null;
 
     let provincesGeoData = null;
     let tambonsGeoData = null;
@@ -293,6 +461,7 @@
     let currentBkkRows = [];
     let currentShelterRows = [];
     let currentShelterHighlight = { subCode: '', tam: '', amp: '' };
+    let sheltersSortedByDistance = false;
 
     function isBangkok(name) {
       return String(name || '').includes('กรุงเทพ') || String(name || '').toLowerCase().includes('bangkok');
@@ -318,21 +487,75 @@
       return String(p.tam_code ?? p.TAM_CODE ?? p.TAMBON_ID ?? p.ADM3_PCODE ?? '').replace('TH', '').trim();
     }
 
+    // ---------- เรขาคณิต: หาว่าพิกัดอยู่ในพื้นที่ใด ----------
+    function ringContains(ring, x, y) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+    function polygonContains(poly, x, y) {
+      if (!ringContains(poly[0], x, y)) return false;
+      for (let k = 1; k < poly.length; k++) if (ringContains(poly[k], x, y)) return false;
+      return true;
+    }
+    function featureContains(feature, lng, lat) {
+      const g = feature && feature.geometry;
+      if (!g) return false;
+      if (g.type === 'Polygon') return polygonContains(g.coordinates, lng, lat);
+      if (g.type === 'MultiPolygon') return g.coordinates.some(p => polygonContains(p, lng, lat));
+      return false;
+    }
+    function distanceKm(lat1, lng1, lat2, lng2) {
+      const R = 6371, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    // ---------- แผนที่ ----------
     function initMap() {
-      map = L.map('map').setView([13.2, 101.2], 6);
+      map = L.map('map', {
+        scrollWheelZoom: false,       // ไม่ให้แผนที่ "ขโมย" การเลื่อนหน้าเว็บ
+        minZoom: 5,
+        maxBounds: THAILAND_BOUNDS.pad(0.3),
+        maxBoundsViscosity: 0.8
+      }).setView([13.2, 101.2], 6);
+
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Tiles &copy; Esri',
         maxZoom: 16
       }).addTo(map);
+
+      // ซูมด้วย Ctrl/⌘ + ล้อเมาส์ และแสดงคำแนะนำเมื่อเลื่อนเฉย ๆ
+      const container = map.getContainer();
+      const hint = document.getElementById('mapScrollHint');
+      let hintTimer = null, lastWheelZoom = 0;
+      container.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const now = Date.now();
+          if (now - lastWheelZoom < 200) return;
+          lastWheelZoom = now;
+          const latlng = map.mouseEventToLatLng(e);
+          map.setZoomAround(latlng, map.getZoom() + (e.deltaY < 0 ? 1 : -1));
+          return;
+        }
+        hint.classList.remove('hidden');
+        hint.classList.add('flex');
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => { hint.classList.add('hidden'); hint.classList.remove('flex'); }, 1200);
+      }, { passive: false });
     }
 
-    // สี Heatmap ระดับจังหวัด (อิงจาก mean_share_declared_per_year_pct: 7% - 82%)
     function getProvinceHeatColor(pct) {
       if (pct === null || pct === undefined || isNaN(pct)) return '#cbd5e1';
-      if (pct >= 50) return '#dc2626'; // แดงเข้ม (ท่วมบ่อยมาก >= 50% ต่อปี)
-      if (pct >= 35) return '#f97316'; // ส้ม (ท่วมบ่อย 35-49%)
-      if (pct >= 20) return '#facc15'; // เหลือง (ปานกลาง 20-34%)
-      return '#22c55e';                // เขียว (ท่วมน้อย < 20%)
+      if (pct >= 50) return '#dc2626';
+      if (pct >= 35) return '#f97316';
+      if (pct >= 20) return '#facc15';
+      return '#22c55e';
     }
 
     function getProvinceRiskLabel(pct) {
@@ -343,41 +566,62 @@
       return { text: '🟢 เสี่ยงต่ำ (ท่วมน้อย)', badge: 'bg-green-100 text-green-800' };
     }
 
-    // สี Heatmap ระดับตำบล (อิงจาก flood_risk_score: 0 - 100)
-    function getSubHeatColor(score) {
-      if (score === null || score === undefined || isNaN(score)) return '#cbd5e1'; // สีเทา = ไม่มีข้อมูล
-      if (score >= 60) return '#dc2626'; // แดงเข้ม (high)
-      if (score >= 45) return '#f97316'; // ส้ม (moderate-high)
-      if (score >= 30) return '#facc15'; // เหลือง (moderate-low)
-      return '#22c55e';                  // เขียว (low)
+    // เกณฑ์คะแนน 0–100 เดียวกับ ThaiFloodRisk.com: 0–35 ต่ำ · 36–65 ปานกลาง · 66–100 สูง
+    const TFR_LOW_MAX = 35;
+    const TFR_MODERATE_MAX = 65;
+
+    // สลับคำอธิบายสี: 'province' = 4 ระดับของ ปภ. / 'subdistrict' = 3 ระดับของ ThaiFloodRisk
+    function setLegend(mode) {
+      const prov = document.getElementById('legendProvince');
+      const sub = document.getElementById('legendSubdistrict');
+      const isSub = mode === 'subdistrict';
+      prov.classList.toggle('hidden', isSub);
+      prov.classList.toggle('flex', !isSub);
+      sub.classList.toggle('hidden', !isSub);
+      sub.classList.toggle('flex', isSub);
     }
 
-    function getSubRiskLabel(score, riskLevelEn = '') {
+    function getSubHeatColor(score) {
+      if (score === null || score === undefined || isNaN(score)) return '#cbd5e1';
+      if (score > TFR_MODERATE_MAX) return '#dc2626';
+      if (score > TFR_LOW_MAX) return '#facc15';
+      return '#22c55e';
+    }
+
+    function getSubRiskLabel(score) {
       if (score === null || score === undefined || isNaN(score)) {
         return { text: '⚪ ไม่มีข้อมูลน้ำท่วมระดับตำบล', badge: 'bg-slate-200 text-slate-700' };
       }
-      if (score >= 60 || riskLevelEn === 'high') return { text: '🔴 เสี่ยงสูง (High Risk)', badge: 'bg-red-100 text-red-800' };
-      if (score >= 45) return { text: '🟠 เสี่ยงค่อนข้างสูง', badge: 'bg-orange-100 text-orange-800' };
-      if (score >= 30 || riskLevelEn === 'moderate') return { text: '🟡 เสี่ยงปานกลาง (Moderate)', badge: 'bg-yellow-100 text-yellow-800' };
-      return { text: '🟢 เสี่ยงต่ำ (Low Risk)', badge: 'bg-green-100 text-green-800' };
+      if (score > TFR_MODERATE_MAX) return { text: '🔴 เสี่ยงสูง (High)', badge: 'bg-red-100 text-red-800' };
+      if (score > TFR_LOW_MAX) return { text: '🟡 เสี่ยงปานกลาง (Moderate)', badge: 'bg-yellow-100 text-yellow-800' };
+      return { text: '🟢 เสี่ยงต่ำ (Low)', badge: 'bg-green-100 text-green-800' };
     }
 
     function describeDepth(depthCm) {
-      if (depthCm === null || depthCm === undefined || depthCm === '') return { text: '-', cls: 'bg-slate-100 text-slate-600' };
-      const val = Number(depthCm);
-      if (isNaN(val)) return { text: String(depthCm), cls: 'bg-slate-100 text-slate-700' };
+      const val = toNum(depthCm);
+      if (val === null) return { text: depthCm ? esc(depthCm) : '-', cls: 'bg-slate-100 text-slate-600' };
       if (val >= 30) return { text: `${val} ซม. (รถเล็กควรเลี่ยง)`, cls: 'bg-red-100 text-red-800' };
       if (val >= 15) return { text: `${val} ซม. (เสมอฟุตบาท)`, cls: 'bg-orange-100 text-orange-800' };
       return { text: `${val} ซม. (ขังผิวจราจร)`, cls: 'bg-yellow-100 text-yellow-800' };
     }
 
     function formatDurationMin(mins) {
-      if (mins === null || mins === undefined || mins === '' || isNaN(Number(mins))) return '-';
-      const m = Math.round(Number(mins));
+      const n = toNum(mins);
+      if (n === null) return '-';
+      const m = Math.round(n);
       if (m < 60) return `${m} นาที`;
       const h = Math.floor(m / 60);
       const rem = m % 60;
       return rem > 0 ? `${h} ชม. ${rem} นาที` : `${h} ชม.`;
+    }
+
+    function fmtPct(v) {
+      const n = toNum(v);
+      return n === null ? '-' : `${n.toFixed(1)}%`;
+    }
+    function fmtInt(v) {
+      const n = toNum(v);
+      return n === null ? '-' : n.toLocaleString();
     }
 
     async function fetchGeoJSONWithFallback(urls) {
@@ -392,15 +636,12 @@
       throw new Error('ไม่สามารถโหลดไฟล์เส้นขอบเขตแผนที่ได้ กรุณาตรวจสอบอินเทอร์เน็ต');
     }
 
-    // ค้นหาข้อมูลตำบลจริงจากตาราง subdistrict_flood_risk (จับคู่ด้วยรหัส 6 หลักก่อน แล้วค่อยสำรองด้วยชื่อ)
     function findRealSubdistrict(provNameTh, tambonCode, tambonNameTh) {
       if (tambonCode && subByCode[tambonCode]) return subByCode[tambonCode];
       const key = `${cleanAdminName(provNameTh)}|${cleanAdminName(tambonNameTh)}`;
-      if (subByProvAndName[key]) return subByProvAndName[key];
-      return null;
+      return subByProvAndName[key] || null;
     }
 
-    // โหลดข้อมูล bkk_street_flooding ทั้งหมด (1,832 แถว)
     async function loadBkkStreetData() {
       if (bkkEpisodesCache !== null) return bkkEpisodesCache;
 
@@ -422,45 +663,200 @@
 
       bkkEpisodesCache = allRows;
       bkkCountByDistrict = {};
+      bkkLatestDate = '';
       allRows.forEach(r => {
         const distTh = cleanAdminName(r.district_th || '');
         if (distTh) bkkCountByDistrict[distTh] = (bkkCountByDistrict[distTh] || 0) + 1;
+        const d = String(r.date || '');
+        if (d > bkkLatestDate) bkkLatestDate = d;
       });
       return bkkEpisodesCache;
     }
 
+    async function loadBkkExtraDatasets() {
+      if (Object.keys(bkkDistrictSummaryMap).length === 0) {
+        const { data } = await db.from('bkk_district_summary').select('*');
+        if (data && data.length > 0) {
+          data.forEach(r => {
+            const dName = cleanAdminName(r.district_th || '');
+            if (dName) bkkDistrictSummaryMap[dName] = r;
+          });
+        }
+      }
+
+      if (Object.keys(bkkFlood2011BySubCode).length === 0) {
+        const { data } = await db.from('bkk_flood_2011').select('*');
+        if (data && data.length > 0) {
+          data.forEach(r => {
+            const code = String(r.subdistrict_code || '').trim();
+            if (code) bkkFlood2011BySubCode[code] = r;
+          });
+        }
+      }
+    }
+
+    async function openTopRoadsModal() {
+      openModal('topRoadsModal');
+
+      const tbody = document.getElementById('topRoadsTableBody');
+      if (bkkTopRoadsCache === null) {
+        if (!db) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">⏳ ระบบยังโหลดไม่เสร็จ กรุณาลองใหม่อีกครั้ง</td></tr>';
+          return;
+        }
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">⏳ กำลังโหลดข้อมูลถนนน้ำท่วมซ้ำซาก...</td></tr>';
+        const { data, error } = await db.from('bkk_flooded_roads').select('*').limit(100);
+        if (error || !data || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">ยังไม่มีข้อมูลถนนน้ำท่วมซ้ำซากในระบบ</td></tr>';
+          return;
+        }
+        bkkTopRoadsCache = data.sort((a, b) => Number(a.rank_of_all_roads || 999) - Number(b.rank_of_all_roads || 999));
+      }
+
+      document.getElementById('roadRankSearchInput').value = '';
+      renderTopRoadsTable(bkkTopRoadsCache);
+    }
+
+    function renderTopRoadsTable(rows) {
+      const tbody = document.getElementById('topRoadsTableBody');
+      if (!rows || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">ไม่พบชื่อถนนที่ค้นหา</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const hotspot = r.top_hotspot_en
+          ? `${esc(r.top_hotspot_en)} (${fmtInt(r.top_hotspot_episodes) === '-' ? 0 : fmtInt(r.top_hotspot_episodes)} ครั้ง)`
+          : '-';
+        const maxDepth = toNum(r.max_depth_cm);
+        return `
+          <tr class="hover:bg-blue-50">
+            <td class="px-4 py-3 font-extrabold text-blue-900 whitespace-nowrap">#${esc(r.rank_of_all_roads ?? '-')}</td>
+            <td class="px-4 py-3 font-bold text-slate-900">ถ.${esc(r.road_th || r.road_en || '-')}</td>
+            <td class="px-4 py-3 whitespace-nowrap font-semibold text-red-600">${Number(r.episodes || 0).toLocaleString()} ครั้ง</td>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-700">${maxDepth !== null ? maxDepth + ' ซม.' : '-'}</td>
+            <td class="px-4 py-3 text-xs text-slate-700">${hotspot}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('roadRankSearchInput').addEventListener('input', (e) => {
+      const kw = e.target.value.toLowerCase().trim();
+      if (!bkkTopRoadsCache) return;
+      const filtered = bkkTopRoadsCache.filter(r =>
+        String(r.road_th || '').toLowerCase().includes(kw) ||
+        String(r.road_en || '').toLowerCase().includes(kw) ||
+        String(r.top_hotspot_en || '').toLowerCase().includes(kw)
+      );
+      renderTopRoadsTable(filtered);
+    });
+
+    const RAIL_BTN_OFF = 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap';
+    const RAIL_BTN_ON = 'bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-700 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold shadow transition cursor-pointer whitespace-nowrap';
+
+    async function toggleRailStations() {
+      const btn = document.getElementById('railToggleBtn');
+
+      if (showRailStations) {
+        if (railLayer) map.removeLayer(railLayer);
+        showRailStations = false;
+        btn.className = RAIL_BTN_OFF;
+        btn.innerText = '🚆 แสดงสถานีรถไฟฟ้า';
+        return;
+      }
+
+      if (!db) { showToast('ระบบยังโหลดไม่เสร็จ กรุณาลองใหม่'); return; }
+
+      btn.innerText = '⏳ กำลังโหลด...';
+      if (bkkRailStationsCache === null) {
+        const { data, error } = await db.from('bkk_rail_stations').select('*').limit(300);
+        if (error || !data || data.length === 0) {
+          btn.className = RAIL_BTN_OFF;
+          btn.innerText = '🚆 แสดงสถานีรถไฟฟ้า';
+          showToast('ยังไม่มีข้อมูลสถานีรถไฟฟ้าในระบบ');
+          return;
+        }
+        bkkRailStationsCache = data;
+      }
+
+      if (railLayer) map.removeLayer(railLayer);
+      const markers = [];
+
+      bkkRailStationsCache.forEach(st => {
+        const lat = toNum(st.lat);
+        const lon = toNum(st.lon);
+        if (lat === null || lon === null) return;
+
+        const score = toNum(st.flood_risk_score);
+        const color = getSubHeatColor(score);
+        const name = esc(st.station_th || st.station_en);
+
+        const circle = L.circleMarker([lat, lon], {
+          radius: 6,
+          fillColor: color,
+          color: '#1e1b4b',
+          weight: 1.5,
+          opacity: 1,
+          fillOpacity: 0.95
+        });
+
+        circle.bindPopup(`
+          <div class="text-xs space-y-1 min-w-[180px]">
+            <div class="font-bold text-sm text-indigo-950">🚆 สถานี${name}</div>
+            <div class="text-slate-600">สาย: <b>${esc(st.lines || '-')}</b></div>
+            <div>คะแนนความเสี่ยง: <b>${score !== null ? score + ' / 100' : '-'}</b></div>
+            <div>ความสูงจากพื้น LiDAR: <b>${esc(st.ground_elevation_lidar_m ?? '-')} ม.</b></div>
+            <div>ดาวเทียมพบน้ำท่วม: <b>${esc(st.gistda_flooded_years ?? 0)} / ${esc(st.gistda_years_covered ?? 14)} ปี</b></div>
+          </div>
+        `);
+        circle.bindTooltip(`${name}${score !== null ? ' (คะแนน ' + score + ')' : ''}`);
+        markers.push(circle);
+      });
+
+      railLayer = L.layerGroup(markers).addTo(map);
+      showRailStations = true;
+      btn.className = RAIL_BTN_ON;
+      btn.innerText = `🚆 ซ่อนสถานี (${markers.length})`;
+
+      // ถ้ายังดูทั้งประเทศอยู่ ให้ซูมไปที่ กทม. เพื่อให้เห็นหมุด
+      if (map.getZoom() < 9) map.setView([13.75, 100.55], 11);
+    }
+
     async function loadInitialData() {
       const statusEl = document.getElementById('statusText');
+      const initialProvince = new URLSearchParams(location.search).get('p');
+
+      if (DATA_LAST_UPDATED) {
+        document.getElementById('dataUpdatedText').innerText = DATA_LAST_UPDATED;
+        document.getElementById('dataUpdatedLine').classList.remove('hidden');
+      }
 
       try {
         db = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_KEY.trim());
 
-        // 1. ดึงสถิติระดับจังหวัดจริง (flood_risk_zones: 76 จังหวัด)
         const { data: rows, error } = await db.from('flood_risk_zones').select('*');
         if (error) throw error;
 
         rows.forEach(r => {
-          // เลือกเฉพาะคอลัมน์รายปี 4 หลัก (2019-2024) ไม่นับรวม villages_declared_2019_2024
           const yearCols = Object.keys(r).filter(k => /^villages_declared_\d{4}$/.test(k)).sort();
           let floodedYearsCount = 0;
           yearCols.forEach(col => {
             if (Number(r[col]) > 0) floodedYearsCount++;
           });
 
-          const meanPct = Number(r.mean_share_declared_per_year_pct);
           const record = {
             ...r,
             yearCols,
             floodedYearsCount,
             totalYears: yearCols.length,
-            meanPct: isNaN(meanPct) ? 0 : meanPct
+            meanPct: toNum(r.mean_share_declared_per_year_pct) // null = ไม่มีข้อมูล (สีเทา)
           };
 
           if (r.province_code) provinceStatsMap[String(r.province_code).trim()] = record;
           if (r.province_th)   provinceStatsMap[r.province_th.trim()] = record;
         });
 
-        // 2. ดึงคะแนนความเสี่ยงจริงระดับตำบล (subdistrict_flood_risk: 394 แห่ง ใน 12 จังหวัด)
         const { data: subData } = await db.from('subdistrict_flood_risk').select('*');
         if (subData && subData.length > 0) {
           let bkkSum = 0, bkkCount = 0;
@@ -473,15 +869,15 @@
             if (provTh && nameTh) subByProvAndName[`${cleanAdminName(provTh)}|${nameTh}`] = r;
             if (provTh) provsWithSubData.add(cleanAdminName(provTh));
 
-            if (r.province === 'Bangkok' && r.flood_risk_score !== null) {
-              bkkSum += Number(r.flood_risk_score);
+            const s = toNum(r.flood_risk_score);
+            if (r.province === 'Bangkok' && s !== null) {
+              bkkSum += s;
               bkkCount++;
             }
           });
           if (bkkCount > 0) bkkAvgScore = bkkSum / bkkCount;
         }
 
-        // 3. โหลดเส้นขอบเขตจังหวัด
         statusEl.innerText = '⏳ กำลังโหลดเส้นขอบเขตจังหวัดของประเทศไทย...';
         provincesGeoData = await fetchGeoJSONWithFallback(PROVINCE_GEO_SOURCES);
 
@@ -495,7 +891,7 @@
           const hasSub = provsWithSubData.has(cleanAdminName(name));
           const opt = document.createElement('option');
           opt.value = code || name;
-          opt.textContent = hasSub ? `${name} ⭐ (มีคะแนนรายตำบล)` : name;
+          opt.textContent = hasSub ? `${name} ⭐` : name;
           selectEl.appendChild(opt);
         });
 
@@ -506,20 +902,53 @@
 
         renderThailandMap();
 
+        // เปิดลิงก์ที่แชร์มา เช่น ?p=10
+        if (initialProvince && findProvinceFeature(initialProvince)) {
+          selectEl.value = initialProvince;
+          zoomToProvince(initialProvince);
+        }
+
       } catch (err) {
         statusEl.className = 'text-red-700 font-bold';
         statusEl.innerText = '❌ เกิดข้อผิดพลาด: ' + err.message;
       }
     }
 
-    // ชั้นที่ 1: แผนที่ระดับประเทศ (ข้อมูลจริง 100%)
+    function setUrlProvince(key) {
+      const url = new URL(location.href);
+      if (key) url.searchParams.set('p', key);
+      else url.searchParams.delete('p');
+      history.replaceState(null, '', url);
+    }
+
+    async function shareCurrentView() {
+      const url = location.href;
+      if (navigator.share) {
+        try { await navigator.share({ title: document.title, url }); } catch (e) { /* ผู้ใช้กดยกเลิก */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('✅ คัดลอกลิงก์แล้ว');
+      } catch (e) {
+        window.prompt('คัดลอกลิงก์นี้:', url);
+      }
+    }
+
     function renderThailandMap() {
+      zoomRequestId++; // ยกเลิกการโหลดจังหวัดที่ค้างอยู่
+      userSubdistrictLayer = null;
+      if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
       if (currentLayer) map.removeLayer(currentLayer);
 
       document.getElementById('resetBtn').classList.add('hidden');
-      document.getElementById('viewBadge').innerText = 'ระดับประเทศ (คลิกจังหวัดเพื่อซูม)';
+      setLegend('province');
+      document.getElementById('viewBadge').innerText = `ระดับประเทศ (${TAP_WORD}จังหวัดเพื่อซูม)`;
       document.getElementById('statusText').className = 'text-blue-900';
-      document.getElementById('statusText').innerText = '💡 ชี้เมาส์เพื่อดูสถิติจริงรายจังหวัด หรือคลิกที่จังหวัดเพื่อดูรายตำบลและศูนย์อพยพ ปภ.';
+      document.getElementById('statusText').innerText = IS_TOUCH
+        ? '💡 แตะที่จังหวัดเพื่อดูรายตำบลและศูนย์อพยพ หรือกด 🎯 ตำแหน่งของฉัน'
+        : '💡 ชี้เมาส์เพื่อดูสถิติรายจังหวัด คลิกเพื่อดูรายตำบลและศูนย์อพยพ หรือกด 🎯 ตำแหน่งของฉัน';
+      setUrlProvince(null);
 
       currentLayer = L.geoJSON(provincesGeoData, {
         style: (feature) => {
@@ -530,13 +959,7 @@
             ? getSubHeatColor(bkkAvgScore)
             : getProvinceHeatColor(stat ? stat.meanPct : null);
 
-          return {
-            fillColor,
-            weight: 1.2,
-            opacity: 1,
-            color: '#ffffff',
-            fillOpacity: 0.80
-          };
+          return { fillColor, weight: 1.2, opacity: 1, color: '#ffffff', fillOpacity: 0.80 };
         },
         onEachFeature: (feature, layer) => {
           const id = getProvCode(feature.properties);
@@ -545,38 +968,37 @@
           const bkk = isBangkok(nameTh);
           const hasSub = provsWithSubData.has(cleanAdminName(nameTh));
 
-          let tooltipHtml = `<div class="text-sm font-bold text-slate-900">${bkk ? nameTh : 'จ.' + nameTh} ${hasSub ? '⭐' : ''}</div>`;
+          let tooltipHtml = `<div class="text-sm font-bold text-slate-900">${bkk ? esc(nameTh) : 'จ.' + esc(nameTh)} ${hasSub ? '⭐' : ''}</div>`;
 
           if (bkk) {
             const risk = getSubRiskLabel(bkkAvgScore);
             tooltipHtml += `
               <div class="mt-1"><span class="px-2 py-0.5 rounded text-xs font-semibold ${risk.badge}">${risk.text}</span></div>
               <div class="text-xs text-slate-600 mt-1.5 space-y-0.5">
-                <div>• คะแนนความเสี่ยงเฉลี่ย 154 แขวง: <b>${bkkAvgScore ? bkkAvgScore.toFixed(1) : '-'} / 100</b></div>
+                <div>• คะแนนความเสี่ยงเฉลี่ย 154 แขวง: <b>${bkkAvgScore !== null ? bkkAvgScore.toFixed(1) : '-'} / 100</b></div>
                 <div>• มีบันทึกถนนน้ำท่วมจริง 50 เขต (ปี 2021–2026)</div>
               </div>
-              <div class="text-[11px] text-blue-600 font-semibold mt-1.5">👆 คลิกเพื่อดูรายเขต/แขวงและจุดถนนท่วมจริง</div>
+              <div class="text-[11px] text-blue-600 font-semibold mt-1.5">👆 ${TAP_WORD}เพื่อดูรายเขต/แขวงและจุดถนนท่วมจริง</div>
             `;
           } else if (stat) {
             const risk = getProvinceRiskLabel(stat.meanPct);
-            const ev2025 = stat.flood_events_2025_province !== null && stat.flood_events_2025_province !== undefined
-              ? `${Number(stat.flood_events_2025_province)} ครั้ง` : '-';
+            const ev2025 = toNum(stat.flood_events_2025_province);
             tooltipHtml += `
               <div class="mt-1"><span class="px-2 py-0.5 rounded text-xs font-semibold ${risk.badge}">${risk.text}</span></div>
               <div class="text-xs text-slate-600 mt-1.5 space-y-0.5">
-                <div>• หมู่บ้านในจังหวัด: <b>${Number(stat.rural_villages).toLocaleString()}</b> หมู่บ้าน</div>
-                <div>• สัดส่วนหมู่บ้านท่วมเฉลี่ยต่อปี: <b>${stat.meanPct.toFixed(1)}%</b></div>
-                <div>• เคยประกาศภัยสะสม (2019–2024): <b>${Number(stat.share_declared_2019_2024_pct).toFixed(1)}%</b> ของหมู่บ้าน</div>
-                <div>• เหตุการณ์น้ำท่วมปี 2025: <b>${ev2025}</b></div>
+                <div>• หมู่บ้านในจังหวัด: <b>${fmtInt(stat.rural_villages)}</b> หมู่บ้าน</div>
+                <div>• สัดส่วนหมู่บ้านท่วมเฉลี่ยต่อปี: <b>${fmtPct(stat.meanPct)}</b></div>
+                <div>• เคยประกาศภัยสะสม (2019–2024): <b>${fmtPct(stat.share_declared_2019_2024_pct)}</b> ของหมู่บ้าน</div>
+                <div>• เหตุการณ์น้ำท่วมปี 2025: <b>${ev2025 !== null ? ev2025 + ' ครั้ง' : '-'}</b></div>
               </div>
-              <div class="text-[11px] text-blue-600 font-semibold mt-1.5">👆 คลิกเพื่อดู${hasSub ? 'คะแนนรายตำบล & ' : ''}สถิติรายปี + ศูนย์อพยพ</div>
+              <div class="text-[11px] text-blue-600 font-semibold mt-1.5">👆 ${TAP_WORD}เพื่อดู${hasSub ? 'คะแนนรายตำบล & ' : ''}สถิติรายปี + ศูนย์อพยพ</div>
             `;
           }
 
           layer.bindTooltip(tooltipHtml, { sticky: true });
           layer.on({
             mouseover: (e) => e.target.setStyle({ weight: 3, color: '#1e3a8a', fillOpacity: 0.92 }),
-            mouseout: (e) => currentLayer.resetStyle(e.target),
+            mouseout: (e) => currentLayer && currentLayer.resetStyle && currentLayer.resetStyle(e.target),
             click: () => {
               const key = id || nameTh;
               document.getElementById('provinceFilter').value = key;
@@ -589,31 +1011,48 @@
       map.setView([13.2, 101.2], 6);
     }
 
-    // ชั้นที่ 2: ซูมระดับจังหวัด (สีตามคะแนนจริง subdistrict_flood_risk ไม่มีข้อมูล = สีเทา)
-    async function zoomToProvince(provinceKey) {
-      const provFeature = provincesGeoData.features.find(f =>
+    function findProvinceFeature(provinceKey) {
+      return provincesGeoData.features.find(f =>
         getProvCode(f.properties) === String(provinceKey) ||
         getProvName(f.properties) === String(provinceKey)
       );
-      if (!provFeature) return;
+    }
 
+    async function zoomToProvince(provinceKey) {
+      const provFeature = findProvinceFeature(provinceKey);
+      if (!provFeature) return null;
+
+      const requestId = ++zoomRequestId;
+      userSubdistrictLayer = null;
       const provCode = getProvCode(provFeature.properties);
       const provName = getProvName(provFeature.properties);
       const bkk = isBangkok(provName);
+      const statusEl = document.getElementById('statusText');
 
-      document.getElementById('statusText').innerText = `⏳ กำลังโหลดขอบเขต${bkk ? 'แขวง/เขตในกรุงเทพมหานคร' : 'ตำบลใน จ.' + provName}...`;
+      statusEl.className = 'text-blue-900';
+      statusEl.innerText = `⏳ กำลังโหลดขอบเขต${bkk ? 'แขวง/เขตในกรุงเทพมหานคร' : 'ตำบลใน จ.' + provName}...${tambonsGeoData ? '' : ' (ครั้งแรกอาจใช้เวลาสักครู่)'}`;
       document.getElementById('resetBtn').classList.remove('hidden');
       document.getElementById('viewBadge').innerText = bkk
-        ? `กรุงเทพมหานคร (คลิกเพื่อดูถนนน้ำท่วมจริง)`
-        : `จ.${provName} (คลิกตำบลเพื่อดูสถิติจริง & ศูนย์อพยพ)`;
+        ? `กรุงเทพมหานคร (${TAP_WORD}แขวงเพื่อดูถนนท่วม)`
+        : `จ.${provName} (${TAP_WORD}ตำบลเพื่อดูสถิติ & ศูนย์อพยพ)`;
+      setUrlProvince(provCode || provName);
 
-      if (!tambonsGeoData) {
-        tambonsGeoData = await fetchGeoJSONWithFallback(SUBDISTRICT_GEO_SOURCES);
+      try {
+        if (!tambonsGeoData) {
+          tambonsGeoData = await fetchGeoJSONWithFallback(SUBDISTRICT_GEO_SOURCES);
+        }
+        if (bkk) {
+          await Promise.all([loadBkkStreetData(), loadBkkExtraDatasets()]);
+        }
+      } catch (err) {
+        if (requestId !== zoomRequestId) return null;
+        statusEl.className = 'text-red-700 font-bold';
+        statusEl.innerText = '❌ โหลดข้อมูลไม่สำเร็จ: ' + err.message + ' — ลองเลือกจังหวัดอีกครั้ง';
+        return null;
       }
 
-      if (bkk) {
-        await loadBkkStreetData();
-      }
+      // ผู้ใช้เลือกจังหวัดอื่นไปแล้วระหว่างรอโหลด
+      if (requestId !== zoomRequestId) return null;
 
       const subFeatures = tambonsGeoData.features.filter(f => {
         const fCode = getProvCode(f.properties);
@@ -622,20 +1061,18 @@
       });
 
       if (currentLayer) map.removeLayer(currentLayer);
+      setLegend('subdistrict');
 
       let matchedRealCount = 0;
 
       currentLayer = L.geoJSON({ type: 'FeatureCollection', features: subFeatures }, {
         style: (feature) => {
-          const tambonCode = getTambonCode(feature.properties);
-          const tambonName = getTambonName(feature.properties);
-          const realSub = findRealSubdistrict(provName, tambonCode, tambonName);
-          const score = realSub ? Number(realSub.flood_risk_score) : null;
-
-          if (score !== null && !isNaN(score)) matchedRealCount++;
+          const realSub = findRealSubdistrict(provName, getTambonCode(feature.properties), getTambonName(feature.properties));
+          const score = realSub ? toNum(realSub.flood_risk_score) : null;
+          if (score !== null) matchedRealCount++;
 
           return {
-            fillColor: getSubHeatColor(score), // ถ้าไม่มีข้อมูล = สีเทา (#cbd5e1)
+            fillColor: getSubHeatColor(score),
             weight: 1,
             opacity: 1,
             color: '#ffffff',
@@ -647,18 +1084,19 @@
           const tambonName = getTambonName(feature.properties);
           const amphoeName = getAmphoeName(feature.properties);
           const realSub = findRealSubdistrict(provName, tambonCode, tambonName);
-          const score = realSub ? Number(realSub.flood_risk_score) : null;
-          const risk = getSubRiskLabel(score, realSub ? realSub.risk_level : '');
+          const score = realSub ? toNum(realSub.flood_risk_score) : null;
+          const risk = getSubRiskLabel(score);
 
-          let tooltipHtml = `<div class="text-sm font-bold text-slate-900">${bkk ? 'แขวง' + tambonName + ' เขต' + amphoeName : 'ต.' + tambonName + (amphoeName ? ' อ.' + amphoeName : '')}</div>`;
+          let tooltipHtml = `<div class="text-sm font-bold text-slate-900">${bkk ? 'แขวง' + esc(tambonName) + ' เขต' + esc(amphoeName) : 'ต.' + esc(tambonName) + (amphoeName ? ' อ.' + esc(amphoeName) : '')}</div>`;
           tooltipHtml += `<div class="mt-1"><span class="px-2 py-0.5 rounded text-xs font-semibold ${risk.badge}">${risk.text}</span></div>`;
 
-          if (realSub) {
+          if (realSub && score !== null) {
+            const ww = toNum(realSub.nearest_waterway_m);
             tooltipHtml += `
               <div class="text-xs text-slate-600 mt-1.5 space-y-0.5">
-                <div>• คะแนนความเสี่ยงจริง: <b>${realSub.flood_risk_score} / 100</b></div>
-                <div>• ความสูงเฉลี่ย: <b>${realSub.srtm_elevation_m ?? '-'} ม.</b> | ห่างแหล่งน้ำ: <b>${realSub.nearest_waterway_m ? Number(realSub.nearest_waterway_m).toLocaleString() + ' ม.' : '-'}</b></div>
-                <div>• ดาวเทียมพบน้ำท่วม: <b>${realSub.gistda_flooded_years ?? 0}</b> จาก ${realSub.gistda_years_covered ?? 14} ปี</div>
+                <div>• คะแนนความเสี่ยง: <b>${score} / 100</b></div>
+                <div>• ความสูงเฉลี่ย: <b>${esc(realSub.srtm_elevation_m ?? '-')} ม.</b> | ห่างแหล่งน้ำ: <b>${ww !== null ? ww.toLocaleString() + ' ม.' : '-'}</b></div>
+                <div>• ดาวเทียมพบน้ำท่วม: <b>${esc(realSub.gistda_flooded_years ?? 0)}</b> จาก ${esc(realSub.gistda_years_covered ?? 14)} ปี</div>
               </div>
             `;
           } else {
@@ -666,23 +1104,35 @@
           }
 
           if (bkk && bkkCountByDistrict[amphoeName] > 0) {
-            tooltipHtml += `<div class="text-xs text-indigo-700 font-semibold mt-1">🛣️ เขต${amphoeName} มีบันทึกถนนท่วม ${bkkCountByDistrict[amphoeName]} ครั้ง</div>`;
+            tooltipHtml += `<div class="text-xs text-indigo-700 font-semibold mt-1">🛣️ เขต${esc(amphoeName)} มีบันทึกถนนท่วม ${bkkCountByDistrict[amphoeName]} ครั้ง</div>`;
           }
 
-          tooltipHtml += `<div class="text-[11px] text-blue-600 font-semibold mt-1.5">👆 คลิกเพื่อดูรายละเอียดและศูนย์อพยพ</div>`;
+          tooltipHtml += `<div class="text-[11px] text-blue-600 font-semibold mt-1.5">👆 ${TAP_WORD}เพื่อดูรายละเอียดและศูนย์อพยพ</div>`;
 
           layer.bindTooltip(tooltipHtml, { sticky: true });
           layer.on({
             mouseover: (e) => e.target.setStyle({ weight: 2.5, color: '#0f172a', fillOpacity: 0.92 }),
-            mouseout: (e) => currentLayer.resetStyle(e.target),
+            mouseout: (e) => {
+              if (e.target === userSubdistrictLayer) {
+                e.target.setStyle({ weight: 4, color: '#1d4ed8', fillOpacity: 0.92 });
+              } else if (currentLayer && currentLayer.resetStyle) {
+                currentLayer.resetStyle(e.target);
+              }
+            },
             click: () => openAreaModal(provCode, provName, amphoeName, tambonCode, tambonName, realSub)
           });
         }
       }).addTo(map);
 
-      map.fitBounds(currentLayer.getBounds(), { padding: [20, 20] });
-      document.getElementById('statusText').innerText =
-        `📍 ${bkk ? 'กรุงเทพมหานคร' : 'จ.' + provName}: แสดง ${subFeatures.length} พื้นที่ (มีคะแนนระดับตำบลจริง ${matchedRealCount} พื้นที่ | สีเทา = ไม่มีข้อมูลระดับตำบล)`;
+      if (subFeatures.length > 0) {
+        map.fitBounds(currentLayer.getBounds(), { padding: [20, 20] });
+        if (bkk) map.setZoom(11);
+      }
+
+      statusEl.innerText =
+        `📍 ${bkk ? 'กรุงเทพมหานคร' : 'จ.' + provName}: แสดง ${subFeatures.length} พื้นที่ (มีคะแนนระดับตำบล ${matchedRealCount} พื้นที่ | สีเทา = ไม่มีข้อมูลระดับตำบล)`;
+
+      return { provCode, provName };
     }
 
     function resetToThailand() {
@@ -690,124 +1140,208 @@
       renderThailandMap();
     }
 
-    // ชั้นที่ 3: เปิด Popup แสดงข้อมูลจริงครบทุกคอลัมน์
+    // ---------- ตำแหน่งของฉัน ----------
+    function locateMe() {
+      const btn = document.getElementById('locateBtn');
+      if (!provincesGeoData) { showToast('ระบบยังโหลดไม่เสร็จ กรุณาลองใหม่'); return; }
+      if (!navigator.geolocation) { showToast('เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง'); return; }
+
+      const originalText = btn.innerText;
+      btn.innerText = '⏳ กำลังหาตำแหน่ง...';
+      btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        btn.innerText = originalText;
+        btn.disabled = false;
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+
+        const provFeature = provincesGeoData.features.find(f => featureContains(f, lng, lat));
+        if (!provFeature) {
+          userLocation = null;
+          showToast('ตำแหน่งของคุณอยู่นอกประเทศไทย');
+          return;
+        }
+
+        const key = getProvCode(provFeature.properties) || getProvName(provFeature.properties);
+        document.getElementById('provinceFilter').value = key;
+        const result = await zoomToProvince(key);
+        if (!result) return;
+
+        userLocation = { lat, lng, provName: result.provName };
+
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.circleMarker([lat, lng], {
+          radius: 9, fillColor: '#2563eb', color: '#ffffff', weight: 3, fillOpacity: 1
+        }).addTo(map).bindTooltip('📍 คุณอยู่ที่นี่', { permanent: true, direction: 'top', offset: [0, -8] });
+
+        // หาตำบลที่ผู้ใช้อยู่ แล้วไฮไลต์
+        let found = null;
+        currentLayer.eachLayer(l => { if (!found && featureContains(l.feature, lng, lat)) found = l; });
+        map.setView([lat, lng], Math.max(map.getZoom(), 12));
+
+        if (found) {
+          userSubdistrictLayer = found;
+          found.setStyle({ weight: 4, color: '#1d4ed8', fillOpacity: 0.92 });
+          found.bringToFront(); // ให้กรอบสีน้ำเงินอยู่บนสุด ไม่ถูกเส้นขอบตำบลข้าง ๆ ทับ
+          const p = found.feature.properties;
+          const bkk = isBangkok(result.provName);
+          const areaName = bkk ? `แขวง${getTambonName(p)} เขต${getAmphoeName(p)}` : `ต.${getTambonName(p)} อ.${getAmphoeName(p)}`;
+          document.getElementById('statusText').innerText =
+            `🎯 คุณอยู่ใน ${areaName} จ.${result.provName} — ${TAP_WORD}ที่พื้นที่เพื่อดูสถิติและศูนย์อพยพใกล้คุณ`;
+        }
+      }, (err) => {
+        btn.innerText = originalText;
+        btn.disabled = false;
+        const msg = err.code === 1
+          ? 'กรุณาอนุญาตให้เว็บเข้าถึงตำแหน่งในการตั้งค่าเบราว์เซอร์'
+          : 'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง';
+        showToast(msg);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }
+
+    // ---------- Popup รายละเอียดพื้นที่ ----------
     async function openAreaModal(provCode, provName, amphoeName, tambonCode, tambonName, realSub) {
       const bkk = isBangkok(provName);
       document.getElementById('statsSearchInput').value = '';
       document.getElementById('shelterSearchInput').value = '';
+      document.getElementById('statsCountBadge').innerText = '';
       switchModalTab('stats');
+      openModal('detailModal');
 
-      const modal = document.getElementById('detailModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      // 1. การ์ดข้อมูลจริงระดับตำบล (จาก subdistrict_flood_risk)
       const subCard = document.getElementById('subdistrictRealCard');
-      if (realSub) {
-        const risk = getSubRiskLabel(Number(realSub.flood_risk_score), realSub.risk_level);
-        const yearList = realSub.gistda_flooded_year_list ? String(realSub.gistda_flooded_year_list) : 'ไม่พบข้อมูลปี';
-        const flood2025 = realSub.gistda_2025_flooded_share_pct !== null && realSub.gistda_2025_flooded_share_pct !== undefined
-          ? `${Number(realSub.gistda_2025_flooded_share_pct).toFixed(1)}%` : '-';
-        const bmaProt = realSub.bma_flood_protection
-          ? (realSub.bma_flood_protection === 'inside' ? 'อยู่ในแนวคันกั้นน้ำ กทม.' : 'อยู่นอกแนวคันกั้นน้ำ กทม.')
-          : null;
+      const subScore = realSub ? toNum(realSub.flood_risk_score) : null;
+      if (realSub && subScore !== null) {
+        const risk = getSubRiskLabel(subScore);
+        const yearList = realSub.gistda_flooded_year_list ? esc(realSub.gistda_flooded_year_list) : 'ไม่พบข้อมูลปี';
+        const flood2025 = fmtPct(realSub.gistda_2025_flooded_share_pct);
+        const f2011Row = bkk ? bkkFlood2011BySubCode[tambonCode] : null;
+        const f2011Text = f2011Row && toNum(f2011Row.subdistrict_share_flooded_2011_pct) !== null
+          ? fmtPct(f2011Row.subdistrict_share_flooded_2011_pct) : null;
+        const ww = toNum(realSub.nearest_waterway_m);
 
         subCard.classList.remove('hidden');
         subCard.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold text-blue-950">📌 ข้อมูลความเสี่ยงจริงระดับ${bkk ? 'แขวง' : 'ตำบล'} (${bkk ? 'แขวง' : 'ต.'}${tambonName})</div>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${risk.badge}">${risk.text} (${realSub.flood_risk_score}/100)</span>
+            <div class="font-bold text-blue-950">📌 ข้อมูลความเสี่ยงระดับ${bkk ? 'แขวง' : 'ตำบล'} (${bkk ? 'แขวง' : 'ต.'}${esc(tambonName)})</div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${risk.badge}">${risk.text} (${subScore}/100)</span>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs pt-1">
             <div class="bg-white p-2.5 rounded-lg border border-blue-100">
               <div class="text-slate-500">ความสูงพื้นที่ (SRTM)</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${realSub.srtm_elevation_m ?? '-'} เมตร</div>
+              <div class="font-bold text-slate-900 text-sm mt-0.5">${esc(realSub.srtm_elevation_m ?? '-')} เมตร</div>
             </div>
             <div class="bg-white p-2.5 rounded-lg border border-blue-100">
-              <div class="text-slate-500">ห่างแหล่งน้ำ (${realSub.nearest_waterway_type || 'น้ำ'})</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${realSub.nearest_waterway_m ? Number(realSub.nearest_waterway_m).toLocaleString() + ' ม.' : '-'}</div>
+              <div class="text-slate-500">ห่างแหล่งน้ำ (${esc(realSub.nearest_waterway_type || 'น้ำ')})</div>
+              <div class="font-bold text-slate-900 text-sm mt-0.5">${ww !== null ? ww.toLocaleString() + ' ม.' : '-'}</div>
             </div>
             <div class="bg-white p-2.5 rounded-lg border border-blue-100">
               <div class="text-slate-500">ดาวเทียมพบน้ำท่วม</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${realSub.gistda_flooded_years ?? 0} / ${realSub.gistda_years_covered ?? 14} ปี</div>
+              <div class="font-bold text-slate-900 text-sm mt-0.5">${esc(realSub.gistda_flooded_years ?? 0)} / ${esc(realSub.gistda_years_covered ?? 14)} ปี</div>
             </div>
             <div class="bg-white p-2.5 rounded-lg border border-blue-100">
-              <div class="text-slate-500">พื้นที่จมน้ำปี 2025</div>
-              <div class="font-bold text-slate-900 text-sm mt-0.5">${flood2025}</div>
+              <div class="text-slate-500">${f2011Text ? 'จมน้ำปี 2554 / ปี 2025' : 'พื้นที่จมน้ำปี 2025'}</div>
+              <div class="font-bold text-slate-900 text-sm mt-0.5">${f2011Text ? `${f2011Text} / ${flood2025}` : flood2025}</div>
             </div>
           </div>
-          <div class="text-xs text-blue-900 pt-1 flex flex-wrap gap-x-4 gap-y-1">
-            <div><b>ปีที่ดาวเทียม GISTDA พบน้ำท่วม:</b> ${yearList}</div>
-            ${bmaProt ? `<div><b>แนวป้องกัน กทม.:</b> ${bmaProt}</div>` : ''}
-          </div>
+          <div class="text-xs text-blue-900 pt-1"><b>ปีที่ดาวเทียม GISTDA พบน้ำท่วม:</b> ${yearList}</div>
         `;
       } else {
         subCard.classList.add('hidden');
       }
 
+      const bkkSumCard = document.getElementById('bkkDistrictSummaryCard');
       const provCardsEl = document.getElementById('provinceSummaryCards');
 
       if (bkk) {
-        // โหมด กทม.: แสดงประวัติถนนน้ำท่วมจริงจาก bkk_street_flooding
         provCardsEl.classList.add('hidden');
         document.getElementById('modalCategory').innerText = 'สถิติน้ำท่วมถนนจริง กรุงเทพมหานคร (สำนักการระบายน้ำ กทม.)';
         document.getElementById('modalTitle').innerText = `แขวง${tambonName} เขต${amphoeName} กรุงเทพมหานคร`;
-        document.getElementById('tabStatsBtn').innerText = '🛣️ ประวัติจุดถนนน้ำท่วมจริง (2021-2026)';
+        document.getElementById('tabStatsBtn').innerText = '🛣️ ประวัติถนนน้ำท่วม (2021-2026)';
         document.getElementById('statsSearchBar').classList.remove('hidden');
+        document.getElementById('detailTableBody').innerHTML = '<tr><td class="px-4 py-6 text-center text-slate-500">⏳ กำลังโหลด...</td></tr>';
 
-        await loadBkkStreetData();
+        await Promise.all([loadBkkStreetData(), loadBkkExtraDatasets()]);
+
+        const dSum = bkkDistrictSummaryMap[amphoeName];
+        if (dSum) {
+          const n = v => esc(v ?? 0);
+          bkkSumCard.classList.remove('hidden');
+          bkkSumCard.innerHTML = `
+            <div class="font-bold text-indigo-950">📊 สถิติสรุปเขต${esc(amphoeName)} (ปี 2021–2026)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div class="bg-white p-2 rounded-lg border border-indigo-100">
+                <div class="text-slate-500">รวมทั้งหมด</div>
+                <div class="font-bold text-indigo-900 text-sm">${n(dSum.episodes)} ครั้ง (${n(dSum.days)} วัน)</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-indigo-100">
+                <div class="text-slate-500">รายปี (2021–2026)</div>
+                <div class="font-semibold text-slate-800">21:${n(dSum.episodes_2021)} | 22:${n(dSum.episodes_2022)} | 23:${n(dSum.episodes_2023)}<br>24:${n(dSum.episodes_2024)} | 25:${n(dSum.episodes_2025)} | 26:${n(dSum.episodes_2026)}</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-indigo-100">
+                <div class="text-slate-500">ระดับน้ำสูงสุด</div>
+                <div class="font-bold text-red-600 text-sm">${toNum(dSum.max_height_cm) !== null ? esc(dSum.max_height_cm) + ' ซม.' : '-'}</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-indigo-100">
+                <div class="text-slate-500">ระยะเวลาท่วม (ค่ามัธยฐาน)</div>
+                <div class="font-bold text-slate-900 text-sm">${formatDurationMin(dSum.median_duration_min)}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          bkkSumCard.classList.add('hidden');
+        }
+
         const distEpisodes = (bkkEpisodesCache || []).filter(r => {
           const distVal = cleanAdminName(r.district_th || '');
-          return distVal === amphoeName || distVal.includes(amphoeName) || amphoeName.includes(distVal);
+          return distVal && (distVal === amphoeName || distVal.includes(amphoeName) || amphoeName.includes(distVal));
         });
 
         distEpisodes.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
         currentBkkRows = distEpisodes;
-        document.getElementById('modalSubtitle').innerText = `พบเหตุการณ์น้ำท่วมถนนจริงในเขต${amphoeName} ทั้งหมด ${distEpisodes.length} ครั้ง (ปี 2021–2026)`;
-        document.getElementById('statsDataNote').innerText = '✅ ข้อมูลจริงจากตาราง bkk_street_flooding (สำนักการระบายน้ำ กทม.)';
+        document.getElementById('modalSubtitle').innerText = `พบเหตุการณ์น้ำท่วมถนนในเขต${amphoeName} ทั้งหมด ${distEpisodes.length} ครั้ง (ปี 2021–2026)`;
+        document.getElementById('statsDataNote').innerText =
+          `✅ ข้อมูลจากสำนักการระบายน้ำ กทม.${bkkLatestDate ? ' — เหตุการณ์ล่าสุดในระบบ: ' + bkkLatestDate : ''}`;
         renderBkkTable(currentBkkRows);
 
       } else {
-        // โหมดต่างจังหวัด: แสดงสถิติน้ำท่วมจริงรายปี + สรุปปี 2025 จาก flood_risk_zones
+        bkkSumCard.classList.add('hidden');
         const provStat = provinceStatsMap[provCode] || provinceStatsMap[provName];
-        document.getElementById('modalCategory').innerText = 'สถิติน้ำท่วมจริงระดับจังหวัด (กรมป้องกันและบรรเทาสาธารณภัย)';
+        document.getElementById('modalCategory').innerText = 'สถิติน้ำท่วมระดับจังหวัด (กรมป้องกันและบรรเทาสาธารณภัย)';
         document.getElementById('modalTitle').innerText = `ต.${tambonName} ${amphoeName ? 'อ.' + amphoeName : ''} จ.${provName}`;
-        document.getElementById('tabStatsBtn').innerText = `📊 สถิติน้ำท่วมจริงรายปี (จ.${provName})`;
+        document.getElementById('tabStatsBtn').innerText = `📊 สถิติรายปี (จ.${provName})`;
         document.getElementById('statsSearchBar').classList.add('hidden');
 
         if (provStat) {
           document.getElementById('modalSubtitle').innerText =
-            `จ.${provName} มีหมู่บ้านทั้งหมด ${Number(provStat.rural_villages).toLocaleString()} หมู่บ้าน | เคยประกาศภัย ${provStat.floodedYearsCount} จาก ${provStat.totalYears} ปี (2019–2024)`;
+            `จ.${provName} มีหมู่บ้านทั้งหมด ${fmtInt(provStat.rural_villages)} หมู่บ้าน | เคยประกาศภัย ${provStat.floodedYearsCount} จาก ${provStat.totalYears} ปี (2019–2024)`;
 
-          // การ์ดสรุป 3 ช่อง (รวมข้อมูลปี 2025)
-          const ev2025 = provStat.flood_events_2025_province !== null && provStat.flood_events_2025_province !== undefined
-            ? `${Number(provStat.flood_events_2025_province).toLocaleString()} ครั้ง` : 'ไม่มีข้อมูล';
-          const deaths2025 = provStat.flood_deaths_2025_province !== null && provStat.flood_deaths_2025_province !== undefined
-            ? `${Number(provStat.flood_deaths_2025_province).toLocaleString()} ราย` : '-';
+          const ev2025 = toNum(provStat.flood_events_2025_province);
+          const deaths2025 = toNum(provStat.flood_deaths_2025_province);
 
           provCardsEl.classList.remove('hidden');
           provCardsEl.innerHTML = `
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <div class="text-xs text-slate-500">หมู่บ้านเคยท่วมสะสม (2019–2024)</div>
-              <div class="text-lg font-extrabold text-blue-950 mt-0.5">${Number(provStat.villages_declared_2019_2024).toLocaleString()} หมู่บ้าน</div>
-              <div class="text-xs text-slate-600">คิดเป็น <b>${Number(provStat.share_declared_2019_2024_pct).toFixed(1)}%</b> ของทั้งจังหวัด</div>
+              <div class="text-lg font-extrabold text-blue-950 mt-0.5">${fmtInt(provStat.villages_declared_2019_2024)} หมู่บ้าน</div>
+              <div class="text-xs text-slate-600">คิดเป็น <b>${fmtPct(provStat.share_declared_2019_2024_pct)}</b> ของทั้งจังหวัด</div>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <div class="text-xs text-slate-500">ค่าเฉลี่ยหมู่บ้านท่วมต่อปี</div>
-              <div class="text-lg font-extrabold text-orange-600 mt-0.5">${provStat.meanPct.toFixed(1)}% ต่อปี</div>
-              <div class="text-xs text-slate-600">จากทั้งหมด ${Number(provStat.rural_villages).toLocaleString()} หมู่บ้าน</div>
+              <div class="text-lg font-extrabold text-orange-600 mt-0.5">${fmtPct(provStat.meanPct)} ต่อปี</div>
+              <div class="text-xs text-slate-600">จากทั้งหมด ${fmtInt(provStat.rural_villages)} หมู่บ้าน</div>
             </div>
             <div class="bg-red-50 border border-red-200 rounded-xl p-3">
               <div class="text-xs text-red-700 font-semibold">สถานการณ์ปี 2025 (พ.ศ. 2568)</div>
-              <div class="text-lg font-extrabold text-red-700 mt-0.5">${ev2025}</div>
-              <div class="text-xs text-red-600">ผู้เสียชีวิตจากน้ำท่วม: <b>${deaths2025}</b></div>
+              <div class="text-lg font-extrabold text-red-700 mt-0.5">${ev2025 !== null ? ev2025.toLocaleString() + ' ครั้ง' : 'ไม่มีข้อมูล'}</div>
+              <div class="text-xs text-red-600">ผู้เสียชีวิตจากน้ำท่วม: <b>${deaths2025 !== null ? deaths2025.toLocaleString() + ' ราย' : '-'}</b></div>
             </div>
           `;
 
           renderProvinceAnnualTable(provStat);
           document.getElementById('statsDataNote').innerText =
-            '✅ ข้อมูลจริงระดับจังหวัดจากตาราง flood_risk_zones (ปภ.) — กดแท็บ "ศูนย์อพยพ ปภ." ด้านบนเพื่อดูจุดอพยพจริงในตำบล/อำเภอนี้';
+            '✅ ข้อมูลระดับจังหวัดจาก ปภ. — กดแท็บ "ศูนย์อพยพ" ด้านบนเพื่อดูจุดอพยพในตำบล/อำเภอนี้';
         } else {
           provCardsEl.classList.add('hidden');
           document.getElementById('modalSubtitle').innerText = 'ไม่มีข้อมูลสถิติรายปีสำหรับจังหวัดนี้';
@@ -817,11 +1351,9 @@
         }
       }
 
-      // 2. โหลดศูนย์อพยพจริงจากตาราง evacuation_shelters
       loadSheltersForArea(provName, amphoeName, tambonCode, tambonName, bkk);
     }
 
-    // วาดตารางสถิติจริงรายปีของจังหวัด (2019–2024)
     function renderProvinceAnnualTable(stat) {
       const thead = document.getElementById('detailTableHead');
       const tbody = document.getElementById('detailTableBody');
@@ -830,9 +1362,9 @@
       thead.innerHTML = `
         <tr>
           <th class="px-4 py-3 whitespace-nowrap">ปี (ค.ศ. / พ.ศ.)</th>
-          <th class="px-4 py-3 whitespace-nowrap">จำนวนหมู่บ้านที่ถูกประกาศภัย</th>
+          <th class="px-4 py-3 whitespace-nowrap">หมู่บ้านที่ถูกประกาศภัย</th>
           <th class="px-4 py-3 whitespace-nowrap">สัดส่วนของทั้งจังหวัด</th>
-          <th class="px-4 py-3">ระดับผลกระทบในปีนั้น</th>
+          <th class="px-4 py-3">ระดับผลกระทบ</th>
         </tr>
       `;
 
@@ -864,7 +1396,6 @@
       }).join('');
     }
 
-    // วาดตารางถนนน้ำท่วมจริงของ กทม. (ตรงตามชื่อคอลัมน์จริงใน bkk_street_flooding)
     function renderBkkTable(rows) {
       const thead = document.getElementById('detailTableHead');
       const tbody = document.getElementById('detailTableBody');
@@ -881,7 +1412,7 @@
       `;
 
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">ไม่พบประวัติเหตุการณ์น้ำท่วมถนนหลักที่ตรงกับเงื่อนไข</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">ไม่พบประวัติเหตุการณ์น้ำท่วมถนนที่ตรงกับเงื่อนไข</td></tr>';
         return;
       }
 
@@ -890,36 +1421,35 @@
         const locVal  = r.location_th || '';
         const depthInfo = describeDepth(r.depth_cm);
         const durText = formatDurationMin(r.duration_min_verified);
-        const rainText = (r.rain_mm !== null && r.rain_mm !== undefined && r.rain_mm !== '') ? `${r.rain_mm} มม.` : '-';
+        const rain = toNum(r.rain_mm);
 
         const placeHtml = roadVal && locVal && roadVal !== locVal
-          ? `<div class="font-semibold text-slate-900">ถ.${roadVal}</div><div class="text-xs text-slate-500">${locVal}</div>`
-          : `<div class="font-semibold text-slate-900">${roadVal || locVal || '-'}</div>`;
+          ? `<div class="font-semibold text-slate-900">ถ.${esc(roadVal)}</div><div class="text-xs text-slate-500">${esc(locVal)}</div>`
+          : `<div class="font-semibold text-slate-900">${esc(roadVal || locVal || '-')}</div>`;
 
         return `
           <tr class="hover:bg-blue-50">
-            <td class="px-4 py-3 whitespace-nowrap text-slate-700 font-medium">${r.date || '-'}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-700 font-medium">${esc(r.date || '-')}</td>
             <td class="px-4 py-3">${placeHtml}</td>
             <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-xs font-semibold ${depthInfo.cls}">${depthInfo.text}</span></td>
             <td class="px-4 py-3 whitespace-nowrap text-slate-600">${durText}</td>
-            <td class="px-4 py-3 whitespace-nowrap text-slate-600">${rainText}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-600">${rain !== null ? rain + ' มม.' : '-'}</td>
           </tr>
         `;
       }).join('');
     }
 
-    // โหลดศูนย์อพยพจริงจาก evacuation_shelters โดยเจาะจงคอลัมน์ province_th และเรียงด้วย subdistrict_code
     async function loadSheltersForArea(provName, amphoeName, tambonCode, tambonName, bkk) {
       const shelterListEl = document.getElementById('shelterList');
       const countEl = document.getElementById('shelterCountBadge');
-      shelterListEl.innerHTML = '<div class="text-slate-500 text-xs">⏳ กำลังค้นหาศูนย์อพยพจริงจากฐานข้อมูล ปภ...</div>';
+      shelterListEl.innerHTML = '<div class="text-slate-500 text-xs">⏳ กำลังค้นหาศูนย์อพยพจากฐานข้อมูล ปภ...</div>';
       countEl.innerText = '';
 
       if (bkk) {
         currentShelterRows = [];
         shelterListEl.innerHTML = `
-          <div class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs md:text-sm text-slate-700">
-            ทะเบียนศูนย์อพยพของ ปภ. ไม่รวมพื้นที่กรุงเทพมหานคร — หากต้องการความช่วยเหลือฉุกเฉินหรือจุดพักพิงชั่วคราว สามารถติดต่อ <b>สำนักงานเขต${amphoeName}</b> หรือโทรสายด่วน กทม. <b>1555</b> ตลอด 24 ชม.
+          <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs md:text-sm text-slate-700">
+            ทะเบียนศูนย์อพยพของ ปภ. ไม่รวมพื้นที่กรุงเทพมหานคร — หากต้องการความช่วยเหลือฉุกเฉินหรือจุดพักพิงชั่วคราว สามารถติดต่อ <b>สำนักงานเขต${esc(amphoeName)}</b> หรือโทรสายด่วน กทม. <a href="tel:1555" class="font-bold underline">1555</a> ตลอด 24 ชม.
           </div>`;
         return;
       }
@@ -932,7 +1462,7 @@
 
       if (error || !shelters || shelters.length === 0) {
         currentShelterRows = [];
-        shelterListEl.innerHTML = `<div class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600">ไม่พบรายชื่อศูนย์อพยพใน จ.${provName} (หากยังไม่ได้อัปโหลดตาราง evacuation_shelters หรือยังไม่ได้เปิด Policy RLS กรุณาตรวจสอบใน Supabase)</div>`;
+        shelterListEl.innerHTML = `<div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600">ไม่พบรายชื่อศูนย์อพยพใน จ.${esc(provName)}</div>`;
         return;
       }
 
@@ -940,16 +1470,25 @@
       const cleanAmp = cleanAdminName(amphoeName);
       currentShelterHighlight = { subCode: tambonCode, tam: cleanTam, amp: cleanAmp };
 
-      // เรียงให้ศูนย์อพยพที่ตรงตำบล/อำเภอที่คลิกขึ้นมาอยู่บนสุด
-      shelters.sort((a, b) => {
+      // ถ้ารู้ตำแหน่งผู้ใช้ในจังหวัดนี้ ให้เรียงตามระยะทางจริง
+      sheltersSortedByDistance = !!(userLocation && userLocation.provName === provName);
+      shelters.forEach(s => {
+        const la = toNum(s.latitude), lo = toNum(s.longitude);
+        s._distKm = (sheltersSortedByDistance && la !== null && lo !== null)
+          ? distanceKm(userLocation.lat, userLocation.lng, la, lo) : null;
+      });
+
+      if (sheltersSortedByDistance) {
+        shelters.sort((a, b) => (a._distKm ?? Infinity) - (b._distKm ?? Infinity));
+      } else {
         const rank = (row) => {
           if (tambonCode && String(row.subdistrict_code || '').trim() === tambonCode) return 3;
           if (cleanTam && cleanAdminName(row.subdistrict_th) === cleanTam) return 2;
           if (cleanAmp && cleanAdminName(row.district_th) === cleanAmp) return 1;
           return 0;
         };
-        return rank(b) - rank(a);
-      });
+        shelters.sort((a, b) => rank(b) - rank(a));
+      }
 
       currentShelterRows = shelters;
       renderShelterCards(currentShelterRows);
@@ -959,11 +1498,12 @@
       const shelterListEl = document.getElementById('shelterList');
       const countEl = document.getElementById('shelterCountBadge');
       const { subCode, tam, amp } = currentShelterHighlight;
+      const shown = Math.min(30, rows.length);
 
-      countEl.innerText = `พบศูนย์อพยพในจังหวัดนี้ทั้งหมด ${rows.length.toLocaleString()} แห่ง (แสดง 30 แห่งแรกที่ใกล้พื้นที่นี้ที่สุด)`;
+      countEl.innerText = `พบศูนย์อพยพ ${rows.length.toLocaleString()} แห่ง — แสดง ${shown} แห่ง${sheltersSortedByDistance ? ' ที่ใกล้ตำแหน่งของคุณที่สุด' : ' ที่อยู่ในตำบล/อำเภอนี้ก่อน'}`;
 
       if (rows.length === 0) {
-        shelterListEl.innerHTML = '<div class="col-span-2 text-center text-slate-500 py-4 text-xs">ไม่พบศูนย์อพยพที่ตรงกับคำค้นหา</div>';
+        shelterListEl.innerHTML = '<div class="md:col-span-2 text-center text-slate-500 py-4 text-xs">ไม่พบศูนย์อพยพที่ตรงกับคำค้นหา</div>';
         return;
       }
 
@@ -977,26 +1517,32 @@
         if (isSameTambon) badgeHtml = '<span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full whitespace-nowrap">ในตำบลนี้</span>';
         else if (isSameAmphoe) badgeHtml = '<span class="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full whitespace-nowrap">ในอำเภอนี้</span>';
 
-        const capText = s.capacity_people ? `${Number(s.capacity_people).toLocaleString()} คน` : 'ไม่ระบุ';
-        const mapBtn = (s.latitude && s.longitude)
-          ? `<a href="https://www.google.com/maps?q=${s.latitude},${s.longitude}" target="_blank" class="inline-block mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-md font-medium">🗺️ นำทางด้วย Google Maps</a>`
+        const cap = toNum(s.capacity_people);
+        const la = toNum(s.latitude), lo = toNum(s.longitude);
+        const distHtml = s._distKm !== null && s._distKm !== undefined
+          ? `<span class="text-xs font-bold text-emerald-700">📏 ห่าง ${s._distKm < 1 ? Math.round(s._distKm * 1000) + ' ม.' : s._distKm.toFixed(1) + ' กม.'}</span>`
+          : '';
+        const mapBtn = (la !== null && lo !== null)
+          ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-md font-medium">🗺️ นำทางด้วย Google Maps</a>`
           : '';
 
         return `
           <div class="border ${isSameTambon ? 'border-blue-400 bg-blue-50/70' : (isSameAmphoe ? 'border-sky-200 bg-sky-50/30' : 'border-slate-200 bg-slate-50')} rounded-xl p-3">
             <div class="flex items-start justify-between gap-2">
-              <div class="font-bold text-slate-900">🏫 ${s.name_th || 'ศูนย์อพยพ ปภ.'}</div>
+              <div class="font-bold text-slate-900">🏫 ${esc(s.name_th || 'ศูนย์อพยพ ปภ.')}</div>
               ${badgeHtml}
             </div>
-            <div class="text-xs text-slate-600 mt-1">ต.${sTam} อ.${sAmp}</div>
-            <div class="text-xs text-blue-800 font-semibold mt-1">รองรับได้: ${capText}</div>
+            <div class="text-xs text-slate-600 mt-1">ต.${esc(sTam)} อ.${esc(sAmp)}</div>
+            <div class="flex flex-wrap items-center gap-x-3 mt-1">
+              <span class="text-xs text-blue-800 font-semibold">รองรับได้: ${cap !== null ? cap.toLocaleString() + ' คน' : 'ไม่ระบุ'}</span>
+              ${distHtml}
+            </div>
             ${mapBtn}
           </div>
         `;
       }).join('');
     }
 
-    // ค้นหาถนนในโหมด กทม.
     document.getElementById('statsSearchInput').addEventListener('input', (e) => {
       const kw = e.target.value.toLowerCase().trim();
       const filtered = currentBkkRows.filter(row =>
@@ -1005,11 +1551,10 @@
       renderBkkTable(filtered);
     });
 
-    // ค้นหาศูนย์อพยพ
     document.getElementById('shelterSearchInput').addEventListener('input', (e) => {
       const kw = e.target.value.toLowerCase().trim();
       const filtered = currentShelterRows.filter(row =>
-        Object.values(row).some(val => String(val ?? '').toLowerCase().includes(kw))
+        Object.entries(row).some(([k, val]) => k !== '_distKm' && String(val ?? '').toLowerCase().includes(kw))
       );
       renderShelterCards(filtered);
     });
