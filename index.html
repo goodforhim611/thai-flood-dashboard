@@ -177,7 +177,7 @@
   <!-- POPUP 1: รายละเอียดพื้นที่ -->
   <div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-2 sm:p-4 z-50">
     <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="bg-blue-950 text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3">
+      <div class="bg-blue-950 text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <span id="modalCategory" class="text-xs uppercase tracking-wider text-blue-300">ข้อมูลสถิติน้ำท่วมจริง</span>
           <h2 id="modalTitle" class="text-lg sm:text-xl font-bold mt-0.5">...</h2>
@@ -186,7 +186,7 @@
         <button onclick="closeModal('detailModal')" aria-label="ปิด" class="text-white/80 hover:text-white text-3xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <div class="border-b border-slate-200 px-4 sm:px-6 pt-3 flex gap-4 bg-slate-50 overflow-x-auto">
+      <div class="border-b border-slate-200 px-4 sm:px-6 pt-3 flex gap-4 bg-slate-50 overflow-x-auto shrink-0">
         <button id="tabStatsBtn" onclick="switchModalTab('stats')" class="pb-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-700 cursor-pointer whitespace-nowrap">
           📊 สถิติน้ำท่วมจริงย้อนหลัง
         </button>
